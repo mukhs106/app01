@@ -1,0 +1,12 @@
+{
+  "name": "rozana-demo",
+  "private": true,
+  "type": "module",
+  "description": "Rozana working demo: journey selector beside a phone-sized batch-cooking app.",
+  "scripts": {
+    "start": "node scripts/serve.mjs 8080",
+    "test": "node --import ./tests/register-alias.mjs --test tests/engine.test.mjs",
+    "inventory": "node --import ./tests/register-alias.mjs scripts/inventory.mjs"
+  },
+  "engines": { "node": ">=20.6" }
+}

@@ -1,0 +1,190 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { getRecipe, RECIPE_LIST, SWAPS, BUNDLES, SWAP_LIBRARY, ITEMS } from "../src/catalogue.js";
+import {
+  derive, potNutrition, perShare, compare, checkTarget, leadSuggestion, allOptions, matchTerm,
+  parseCount, disclosureDiff, versionLabel,
+} from "../src/engine.js";
+
+const cm = getRecipe("chana-masala");
+const S = (portions, applied = [], versionKey = null) => ({ portions, applied, versionKey });
+const qtyOf = (d, slot) => d.lines.find((l) => l.slot === slot).entries.reduce((n, e) => n + e.qty, 0);
+const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
+
+test("catalogue keeps every source record: 10 + 17 recipes, 39 swaps, 11 bundles, 21 general rules", () => {
+  assert.equal(RECIPE_LIST.filter((r) => r.model === "catalogue").length, 10);
+  assert.equal(RECIPE_LIST.filter((r) => r.model === "authored").length, 17);
+  assert.equal(SWAPS.length, 39);
+  assert.equal(BUNDLES.length, 11);
+  assert.equal(SWAP_LIBRARY.length, 21);
+  assert.ok(getRecipe("punjabi-kadhi") && getRecipe("rozana-seed:kadhi-pakora"), "kadhi with and without pakoras stay distinct");
+  assert.ok(getRecipe("masoor-dal") && getRecipe("rozana-seed:masoor-dal"), "masoor dal tadka and masoor dal stay distinct");
+  assert.ok(!RECIPE_LIST.some((r) => /egg stir/i.test(r.title)), "tomato and egg stir-fry stays removed");
+});
+
+test("doubling 4 to 8 doubles every underlying quantity and keeps nutrition per planned portion", () => {
+  for (const applied of [[], ["cm-tofu"], ["cm-canned-tomatoes", "cm-spinach"]]) {
+    const a = derive(cm, S(4, applied)); const b = derive(cm, S(8, applied));
+    a.lines.forEach((l, i) => l.entries.forEach((e, j) => close(b.lines[i].entries[j].qty, e.qty * 2)));
+    const pa = perShare(potNutrition(a), 4); const pb = perShare(potNutrition(b), 8);
+    for (const n of ["protein", "fiber", "kcal", "fat"]) close(pa[n].mid, pb[n].mid);
+  }
+});
+
+test("packing the same pot into 3 containers gives one third of its totals each; quantities unchanged", () => {
+  const d = derive(cm, S(4, ["cm-tofu"]));
+  const pot = potNutrition(d);
+  const per3 = perShare(pot, 3);
+  for (const n of ["protein", "fiber", "kcal", "fat"]) close(per3[n].mid, pot.nutrients[n].total / 3);
+  close(qtyOf(d, "chickpeas"), 480);
+  close(qtyOf(d, "tofu"), 200);
+  assert.equal(perShare(pot, 3).carbs.mid, null, "carbs aren't in the fixtures: unavailable, not zero");
+});
+
+test("lead suggestion: one option for chana masala at 4, with a concrete per-portion outcome, no goal assumed", () => {
+  const lead = leadSuggestion(cm, S(4));
+  assert.equal(lead.option.id, "cm-tofu");
+  assert.match(lead.outcome, /about 7 g more protein/i);
+  assert.equal(leadSuggestion(cm, S(4, ["cm-tofu"])), null, "not shown once a version is in use");
+  assert.equal(leadSuggestion(getRecipe("masala-chai"), S(2)), null, "nothing protein/fiber-authored, nothing shown");
+});
+
+test("preview never changes the recipe; apply then undo restores ingredients, steps and estimates", () => {
+  const cur = S(4);
+  const before = JSON.stringify(derive(cm, cur));
+  const c = compare(cm, cur, { kind: "swap", id: "cm-tofu" });
+  assert.equal(JSON.stringify(derive(cm, cur)), before, "comparison leaves the current state alone");
+  assert.deepEqual(c.target.applied, ["cm-tofu"]);
+  assert.equal(c.steps.length, 1);
+  assert.equal(c.steps[0].id, "cm-tofu-step");
+  const applied = derive(cm, c.target);
+  assert.ok(applied.lines.some((l) => l.slot === "tofu"));
+  assert.ok(applied.steps.some((s) => s.id === "cm-tofu-step"));
+  assert.ok(perShare(potNutrition(applied), 4).protein.mid > perShare(potNutrition(derive(cm, cur)), 4).protein.mid);
+  assert.equal(JSON.stringify(derive(cm, { ...c.target, applied: [] })), before, "undo is exact");
+});
+
+test("authored bundle: canned tomatoes + tofu is supported, keeps rule order and the spinach-before-tofu note", () => {
+  const c = compare(cm, S(4), { kind: "bundle", id: "cm-b-tofu-spinach" });
+  assert.equal(c.check.status, "supported");
+  assert.deepEqual(c.target.applied, ["cm-tofu", "cm-spinach"]);
+  assert.match(c.bundle.notes, /spinach before the tofu/);
+  assert.equal(versionLabel(cm, c.target), "More protein and fiber without dairy");
+});
+
+test("unsupported combination is blocked with the authored reason; untested is labelled", () => {
+  const blocked = checkTarget(cm, S(4, ["cm-paneer", "cm-tofu"]));
+  assert.equal(blocked.status, "blocked");
+  assert.match(blocked.reasons[0], /Pick one protein addition/);
+  const untested = checkTarget(cm, S(4, ["cm-dried-chickpeas", "cm-paneer"]));
+  assert.equal(untested.status, "untested");
+  const opts = allOptions(cm, S(4, ["cm-paneer"]));
+  assert.equal(opts.singles.find((o) => o.id === "cm-tofu").check.status, "blocked");
+});
+
+test("serving-limit boundary: sunflower seeds valid at 2 and 8, blocked at 1 and 9", () => {
+  const pbm = getRecipe("paneer-butter-masala");
+  for (const n of [2, 8]) assert.equal(checkTarget(pbm, S(n, ["pbm-sunflower"])).status, "supported");
+  for (const n of [1, 9]) {
+    const r = checkTarget(pbm, S(n, ["pbm-sunflower"]));
+    assert.equal(r.status, "blocked");
+    assert.match(r.reasons[0], /2 to 8 portions/);
+  }
+  assert.match(checkTarget(pbm, S(1, ["pbm-sunflower"])).reasons[0], /8 g of seeds/);
+  assert.equal(checkTarget(pbm, S(4, ["pbm-tofu", "pbm-coconut", "pbm-oil", "pbm-sunflower"])).status, "supported");
+});
+
+test("a blocked change can't be applied and leaves the last valid recipe intact", () => {
+  const cur = S(4, ["cm-paneer"]);
+  const before = JSON.stringify(derive(cm, cur));
+  const c = compare(cm, cur, { kind: "swap", id: "cm-tofu" });
+  assert.equal(c.check.status, "blocked");
+  assert.equal(JSON.stringify(derive(cm, cur)), before);
+});
+
+test("exact matching: no substrings, ambiguous terms flagged", () => {
+  assert.equal(matchTerm("potato", "Sweet potato"), "none");
+  assert.equal(matchTerm("potato", "Potato"), "exact");
+  assert.equal(matchTerm("potato", { itemId: "potato" }), "exact");
+  assert.equal(matchTerm("rice", "Rice flour"), "none");
+  assert.equal(matchTerm("rice", { itemId: "basmati" }), "ambiguous");
+  assert.equal(matchTerm("egg", "Eggplant"), "none");
+  assert.equal(matchTerm("egg", "Veggie stock"), "none");
+  assert.equal(matchTerm("egg", { itemId: "eggs", label: "Eggs, large" }), "none");
+  assert.equal(matchTerm("mutton", { itemId: "goat-bone-in" }), "ambiguous");
+  assert.equal(matchTerm("methi", { itemId: "kasuri-methi" }), "ambiguous");
+  assert.equal(matchTerm("dal", { itemId: "red-lentils" }), "ambiguous");
+  assert.equal(matchTerm("aloo", { itemId: "potato" }), "exact", "confirmed alias");
+  // general library rules never attach to the wrong ingredient
+  const stew = getRecipe("rozana-seed:kerala-coconut-stew");
+  const general = allOptions(stew, S(4)).general.map((g) => g.id);
+  assert.ok(general.includes("lib-potato-sweet"));
+  assert.ok(allOptions(getRecipe("rozana-seed:vegetable-pulao"), S(4)).general.every((g) => g.id !== "lib-rice-millet" || /ambiguous|confirmed/.test(g.reason)));
+});
+
+test("ghee to mustard oil discloses mustard (test-only rule; no such authored rule exists)", () => {
+  const md = getRecipe("masoor-dal");
+  const before = derive(md, S(4));
+  const after = structuredClone(before);
+  after.lines.find((l) => l.slot === "ghee").entries = [{ itemId: "mustard-oil", qty: 2, unit: "tbsp" }];
+  const diff = disclosureDiff(before, after);
+  assert.deepEqual(diff.introduced.map((x) => x.family), ["mustard"]);
+  assert.ok(diff.removed.includes("dairy"));
+  assert.ok(ITEMS["mustard-oil"].contains.includes("mustard"));
+});
+
+test("unknown allergen data propagates as unknown, and label checks are carried to the preview", () => {
+  const before = derive(cm, S(4));
+  const after = structuredClone(before);
+  after.lines.push({ slot: "x", group: "main", entries: [{ itemId: "unlisted-stock-cube", qty: 1, unit: "", label: "Stock cube" }], changedBy: [], omitted: false });
+  assert.deepEqual(disclosureDiff(before, after).unknown, ["Stock cube"]);
+  const pbm = getRecipe("paneer-butter-masala");
+  const c = compare(pbm, S(4), { kind: "swap", id: "pbm-coconut" });
+  assert.ok(c.disclosure.introduced.some((x) => x.family === "coconut"));
+  assert.ok(c.disclosure.labelChecks.some((x) => /coconut/.test(x.ingredient)));
+  const soy = compare(cm, S(4), { kind: "swap", id: "cm-tofu" });
+  assert.equal(soy.disclosure.introduced[0].family, "soy");
+});
+
+test("bone-in curry nutrition stays unknown; Rozana fiber is unavailable", () => {
+  const per = perShare(potNutrition(derive(getRecipe("goat-curry"), S(4))), 4);
+  assert.equal(per.protein.mid, null);
+  assert.equal(per.kcal.mid, null);
+  const rajma = perShare(potNutrition(derive(getRecipe("rozana-seed:rajma-masala"), S(8))), 8);
+  close(rajma.protein.mid, 16);
+  assert.equal(rajma.fiber.mid, null);
+});
+
+test("authored version: palak tofu applies ingredients, method and nutrition together", () => {
+  const pp = getRecipe("rozana-demo:palak-paneer");
+  const c = compare(pp, S(4), { kind: "version", id: "palak-tofu" });
+  assert.equal(c.check.status, "supported");
+  close(c.perB.protein.mid, 17);
+  assert.ok(c.after.lines.some((l) => l.entries[0].label === "Firm tofu"));
+  assert.ok(c.after.steps[0].text.startsWith("Press the tofu"));
+  assert.ok(c.disclosure.introduced.some((x) => x.family === "soy"));
+});
+
+test("roti tofu entries are held as development material, never offered", () => {
+  const roti = getRecipe("rozana-demo:soft-roti");
+  const o = allOptions(roti, S(4));
+  assert.equal(o.singles.length + o.versions.length + o.bundles.length, 0);
+  assert.equal(o.holds.length, 2);
+  assert.equal(leadSuggestion(roti, S(4)), null);
+});
+
+test("input validation: empty, zero, negative, decimal and over-limit are rejected", () => {
+  for (const [v, re] of [["", /Enter/], ["0", /zero/], ["-2", /whole/], ["2.5", /whole/], ["13", /12 or fewer/], ["abc", /whole/]]) {
+    const r = parseCount(v);
+    assert.equal(r.ok, false, v);
+    assert.match(r.error, re);
+  }
+  assert.deepEqual(parseCount(" 3 "), { ok: true, value: 3 });
+});
+
+test("source recipe objects are never mutated by derivation", () => {
+  const snap = JSON.stringify(cm.raw);
+  derive(cm, S(7, ["cm-tofu", "cm-spinach"]));
+  compare(cm, S(4), { kind: "bundle", id: "cm-b-canned-paneer" });
+  assert.equal(JSON.stringify(cm.raw), snap);
+});

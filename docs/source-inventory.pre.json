@@ -1,0 +1,1869 @@
+{
+ "capturedAt": "2026-12-03T22:22:48.555Z",
+ "records": [
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "chana-masala",
+   "title": "Chana masala",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:chickpeas",
+    "item:fresh-tomatoes",
+    "item:onion",
+    "item:garlic",
+    "item:ginger",
+    "item:green-chili",
+    "item:cilantro",
+    "item:cumin-seeds",
+    "item:ground-coriander",
+    "item:chili-powder",
+    "item:turmeric",
+    "item:garam-masala",
+    "item:salt",
+    "item:neutral-oil",
+    "item:lemon",
+    "item:basmati"
+   ],
+   "hash": "4d1a23d6a0f20cad"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "chana-palak",
+   "title": "Chana palak",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:chickpeas",
+    "item:spinach-fresh",
+    "item:canned-tomatoes",
+    "item:onion",
+    "item:garlic",
+    "item:ginger",
+    "item:green-chili",
+    "item:cumin-seeds",
+    "item:ground-coriander",
+    "item:turmeric",
+    "item:garam-masala",
+    "item:salt",
+    "item:neutral-oil",
+    "item:lemon",
+    "item:basmati"
+   ],
+   "hash": "dd3e35ec0ab467ef"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "paneer-bhurji",
+   "title": "Paneer bhurji",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:paneer",
+    "item:fresh-tomatoes",
+    "item:onion",
+    "item:green-chili",
+    "item:ginger",
+    "item:cilantro",
+    "item:cumin-seeds",
+    "item:turmeric",
+    "item:chili-powder",
+    "item:garam-masala",
+    "item:salt",
+    "item:neutral-oil",
+    "item:roti"
+   ],
+   "hash": "f249107d273b9c36"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "masoor-dal",
+   "title": "Masoor dal tadka",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:red-lentils",
+    "item:water",
+    "item:fresh-tomatoes",
+    "item:garlic",
+    "item:cilantro",
+    "item:turmeric",
+    "item:cumin-seeds",
+    "item:dried-red-chili",
+    "item:salt",
+    "item:ghee",
+    "item:lemon",
+    "item:basmati"
+   ],
+   "hash": "0ba746e32f34277c"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "paneer-butter-masala",
+   "title": "Paneer butter masala",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:paneer",
+    "item:tomato-puree",
+    "item:onion",
+    "item:cashews",
+    "item:cream",
+    "item:garlic",
+    "item:ginger",
+    "item:chili-powder",
+    "item:ground-coriander",
+    "item:garam-masala",
+    "item:kasuri-methi",
+    "item:salt",
+    "item:sugar",
+    "item:butter",
+    "item:neutral-oil",
+    "item:roti"
+   ],
+   "hash": "7d0f570c7ba6e905"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "punjabi-kadhi",
+   "title": "Punjabi kadhi",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:yogurt",
+    "item:besan",
+    "item:water",
+    "item:onion",
+    "item:ginger",
+    "item:green-chili",
+    "item:cilantro",
+    "item:turmeric",
+    "item:cumin-seeds",
+    "item:fenugreek-seeds",
+    "item:asafoetida",
+    "item:dried-red-chili",
+    "item:salt",
+    "item:ghee",
+    "item:basmati"
+   ],
+   "hash": "f7e2a4a66d047eb4"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "pav-bhaji",
+   "title": "Pav bhaji",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:potato",
+    "item:cauliflower",
+    "item:frozen-peas",
+    "item:bell-pepper",
+    "item:fresh-tomatoes",
+    "item:onion",
+    "item:garlic",
+    "item:cilantro",
+    "item:pav-bhaji-masala",
+    "item:chili-powder",
+    "item:salt",
+    "item:butter",
+    "item:lemon",
+    "item:pav"
+   ],
+   "hash": "5a7b8a0beef5ad19"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "aloo-paratha",
+   "title": "Aloo paratha",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:atta",
+    "item:water",
+    "item:potato",
+    "item:onion",
+    "item:green-chili",
+    "item:cilantro",
+    "item:cumin-seeds",
+    "item:chili-powder",
+    "item:garam-masala",
+    "item:salt",
+    "item:ghee"
+   ],
+   "hash": "9d87d33097614c84"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "goat-curry",
+   "title": "Goat curry (mutton curry)",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:goat-bone-in",
+    "item:yogurt",
+    "item:onion",
+    "item:fresh-tomatoes",
+    "item:garlic",
+    "item:ginger",
+    "item:turmeric",
+    "item:chili-powder",
+    "item:ground-coriander",
+    "item:garam-masala",
+    "item:salt",
+    "item:neutral-oil",
+    "item:basmati"
+   ],
+   "hash": "ff44e03c06e19969"
+  },
+  {
+   "source": "misematch/recipes.js",
+   "type": "recipe",
+   "id": "masala-chai",
+   "title": "Masala chai",
+   "publication": "MiseMatch prototype collection (published in local app); not kitchen-tested",
+   "deps": [
+    "item:water",
+    "item:milk",
+    "item:black-tea",
+    "item:ginger",
+    "item:cardamom",
+    "item:sugar"
+   ],
+   "hash": "bfd8895f8ccb7c78"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-canned-tomatoes",
+   "title": "Canned tomatoes",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:canned-tomatoes"
+   ],
+   "hash": "695fa7da0181758a"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-dried-chickpeas",
+   "title": "Dried chickpeas",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:dried-chickpeas"
+   ],
+   "hash": "4e8192628c5d9de7"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-ground-ginger",
+   "title": "Ground ginger",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:ground-ginger"
+   ],
+   "hash": "967c65194aff8ccc"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-paneer",
+   "title": "Add paneer",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:paneer"
+   ],
+   "hash": "79fbdaba389fa9cc"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-tofu",
+   "title": "Add firm tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:tofu"
+   ],
+   "hash": "d33ea91402cd509f"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cm-spinach",
+   "title": "Add frozen spinach",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "item:spinach-frozen"
+   ],
+   "hash": "afb5013250a61c12"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-frozen-spinach",
+   "title": "Frozen spinach",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:spinach-frozen"
+   ],
+   "hash": "50d6e70d03ff727d"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-kale",
+   "title": "Kale",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:kale"
+   ],
+   "hash": "bce03c56d5178ad6"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-fresh-tomatoes",
+   "title": "Fresh tomatoes",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:fresh-tomatoes"
+   ],
+   "hash": "6ce6e709a56af89f"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-paneer",
+   "title": "Add paneer",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:paneer"
+   ],
+   "hash": "f8bcd64260fc35d2"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-peas",
+   "title": "Add green peas",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:frozen-peas"
+   ],
+   "hash": "dcf44a60d74d020d"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "cp-brown-rice",
+   "title": "Brown basmati",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "item:brown-basmati"
+   ],
+   "hash": "0fb3cb4cda6a7352"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pb-tofu",
+   "title": "Extra-firm tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-bhurji",
+    "item:tofu"
+   ],
+   "hash": "e3783ded8164f56d"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pb-half-tofu",
+   "title": "Half paneer, half tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-bhurji",
+    "item:paneer",
+    "item:tofu"
+   ],
+   "hash": "d96b5b9ebd2e9de8"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pb-canned-tomatoes",
+   "title": "Canned tomatoes",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-bhurji",
+    "item:canned-tomatoes"
+   ],
+   "hash": "bdba30ea64f28dd5"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pb-eggs",
+   "title": "Add eggs",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-bhurji",
+    "item:eggs"
+   ],
+   "hash": "9f90a9738b7e3b7e"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pb-peas",
+   "title": "Add green peas",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-bhurji",
+    "item:frozen-peas"
+   ],
+   "hash": "867ff6d27688995f"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "md-moong",
+   "title": "Split moong dal",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal",
+    "item:moong-dal"
+   ],
+   "hash": "19637876665d98c8"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "md-oil",
+   "title": "Oil for the tadka",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal",
+    "item:neutral-oil"
+   ],
+   "hash": "74032a669feac483"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "md-more-dal",
+   "title": "More dal, less rice",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal"
+   ],
+   "hash": "9678b65524712566"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "md-spinach",
+   "title": "Add spinach",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal",
+    "item:spinach-fresh"
+   ],
+   "hash": "563724c34e9db17e"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "md-brown-rice",
+   "title": "Brown basmati",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal",
+    "item:brown-basmati"
+   ],
+   "hash": "08a278ae9b8f95fb"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-tofu",
+   "title": "Extra-firm tofu for paneer",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "item:tofu"
+   ],
+   "hash": "6d08d2c364d498c3"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-coconut",
+   "title": "Coconut milk for cream",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "item:coconut-milk"
+   ],
+   "hash": "5eb8fca8660a99c9"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-oat",
+   "title": "Oat milk for cream",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "item:oat-milk"
+   ],
+   "hash": "30bc86524629ee66"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-oil",
+   "title": "Oil instead of butter",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "item:neutral-oil"
+   ],
+   "hash": "9a239fda77c22b4c"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-sunflower",
+   "title": "Sunflower seeds for cashews",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "item:sunflower-seeds"
+   ],
+   "hash": "fba6760416b417bf"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-no-cashew",
+   "title": "Leave out the cashews",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala"
+   ],
+   "hash": "4a5a10a2fd4012b1"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pbm-more-protein",
+   "title": "More paneer or tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala"
+   ],
+   "hash": "2ebdace89bd54199"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pk-oil",
+   "title": "Oil for the tadka",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:punjabi-kadhi",
+    "item:neutral-oil"
+   ],
+   "hash": "da69bac058c5fb83"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pk-spinach",
+   "title": "Add spinach",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:punjabi-kadhi",
+    "item:spinach-fresh"
+   ],
+   "hash": "eaca135809e60299"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pv-canned-tomatoes",
+   "title": "Canned tomatoes",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:pav-bhaji",
+    "item:canned-tomatoes"
+   ],
+   "hash": "aa1866b5bfa1c31f"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pv-oil",
+   "title": "Oil instead of butter",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:pav-bhaji",
+    "item:neutral-oil"
+   ],
+   "hash": "8df1d8f6c2c83cc6"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "pv-more-peas",
+   "title": "More peas and cauliflower",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:pav-bhaji"
+   ],
+   "hash": "b0fbda8a6585a8c0"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "ap-oil",
+   "title": "Oil for cooking",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:aloo-paratha",
+    "item:neutral-oil"
+   ],
+   "hash": "d045e2af6281107d"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "ap-peas",
+   "title": "Peas in the filling",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:aloo-paratha",
+    "item:frozen-peas"
+   ],
+   "hash": "20c2780ffe78b949"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "gc-lamb",
+   "title": "Lamb instead of goat",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:goat-curry",
+    "item:lamb-bone-in"
+   ],
+   "hash": "ddc01eac66bd25ce"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "mc-oat",
+   "title": "Oat milk",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masala-chai",
+    "item:oat-milk"
+   ],
+   "hash": "ca9b666dcb20dee7"
+  },
+  {
+   "source": "misematch/swaps.js",
+   "type": "swap",
+   "id": "mc-soy",
+   "title": "Soy milk",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masala-chai",
+    "item:soy-milk"
+   ],
+   "hash": "ba6e4d14862aa3b8"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "cm-b-canned-paneer",
+   "title": "No fresh tomatoes, more protein",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "swap:cm-canned-tomatoes",
+    "swap:cm-paneer"
+   ],
+   "order": [
+    "cm-canned-tomatoes",
+    "cm-paneer"
+   ],
+   "hash": "58fc5d1fb5e78e29"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "cm-b-canned-tofu",
+   "title": "No fresh tomatoes, more protein without dairy",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "swap:cm-canned-tomatoes",
+    "swap:cm-tofu"
+   ],
+   "order": [
+    "cm-canned-tomatoes",
+    "cm-tofu"
+   ],
+   "hash": "2f79b4a0b70829a8"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "cm-b-tofu-spinach",
+   "title": "More protein and fiber without dairy",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-masala",
+    "swap:cm-tofu",
+    "swap:cm-spinach"
+   ],
+   "order": [
+    "cm-tofu",
+    "cm-spinach"
+   ],
+   "hash": "0b4d1180b1ebc8fb"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "cp-b-protein-fiber",
+   "title": "More protein and fiber",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:chana-palak",
+    "swap:cp-paneer",
+    "swap:cp-peas"
+   ],
+   "order": [
+    "cp-paneer",
+    "cp-peas"
+   ],
+   "hash": "c847ea2cf266deba"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "md-b-plant-protein",
+   "title": "Plant-based, more dal",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:masoor-dal",
+    "swap:md-oil",
+    "swap:md-more-dal"
+   ],
+   "order": [
+    "md-oil",
+    "md-more-dal"
+   ],
+   "hash": "86a92634a23a3d05"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pbm-b-vegan-nutfree",
+   "title": "Plant-based, nut-free, with coconut",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "swap:pbm-tofu",
+    "swap:pbm-coconut",
+    "swap:pbm-oil",
+    "swap:pbm-sunflower"
+   ],
+   "order": [
+    "pbm-tofu",
+    "pbm-coconut",
+    "pbm-oil",
+    "pbm-sunflower"
+   ],
+   "hash": "585bf419947c2e9b"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pbm-b-vegan-nutfree-protein",
+   "title": "Plant-based, nut-free, with coconut, more tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "swap:pbm-tofu",
+    "swap:pbm-coconut",
+    "swap:pbm-oil",
+    "swap:pbm-sunflower",
+    "swap:pbm-more-protein"
+   ],
+   "order": [
+    "pbm-tofu",
+    "pbm-coconut",
+    "pbm-oil",
+    "pbm-sunflower",
+    "pbm-more-protein"
+   ],
+   "hash": "d87015075978ca4f"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pbm-b-vegan-nutfree-oat",
+   "title": "Plant-based, nut-free, no coconut",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "swap:pbm-tofu",
+    "swap:pbm-oat",
+    "swap:pbm-oil",
+    "swap:pbm-no-cashew"
+   ],
+   "order": [
+    "pbm-tofu",
+    "pbm-oat",
+    "pbm-oil",
+    "pbm-no-cashew"
+   ],
+   "hash": "065c214f11380dfe"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pbm-b-vegan-nutfree-oat-protein",
+   "title": "Plant-based, nut-free, no coconut, more tofu",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "swap:pbm-tofu",
+    "swap:pbm-oat",
+    "swap:pbm-oil",
+    "swap:pbm-no-cashew",
+    "swap:pbm-more-protein"
+   ],
+   "order": [
+    "pbm-tofu",
+    "pbm-oat",
+    "pbm-oil",
+    "pbm-no-cashew",
+    "pbm-more-protein"
+   ],
+   "hash": "08160e17e0a68552"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pbm-b-vegan-cashew",
+   "title": "Plant-based, keeping the cashews",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:paneer-butter-masala",
+    "swap:pbm-tofu",
+    "swap:pbm-oat",
+    "swap:pbm-oil"
+   ],
+   "order": [
+    "pbm-tofu",
+    "pbm-oat",
+    "pbm-oil"
+   ],
+   "hash": "e2a5c404f38a64a0"
+  },
+  {
+   "source": "misematch/bundles.js",
+   "type": "bundle",
+   "id": "pv-b-plant-fiber",
+   "title": "Plant-based, more vegetables",
+   "publication": "suggested (no kitchen testing)",
+   "deps": [
+    "recipe:pav-bhaji",
+    "swap:pv-oil",
+    "swap:pv-more-peas"
+   ],
+   "order": [
+    "pv-oil",
+    "pv-more-peas"
+   ],
+   "hash": "c32dccc64091e25d"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "neutral-oil",
+   "title": "Neutral oil",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "8ab905e3409c306d"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "mustard-oil",
+   "title": "Mustard oil",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "130368e391ac83af"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "ghee",
+   "title": "Ghee",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "e174d2bf232b4f5d"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "butter",
+   "title": "Butter",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "22a2cc2c234fa348"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cumin-seeds",
+   "title": "Cumin seeds",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "8fd5164313105375"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "mustard-seeds",
+   "title": "Black mustard seeds",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "20772e2bcd6f8d3a"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "fenugreek-seeds",
+   "title": "Fenugreek seeds",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "1053eed84fb04e15"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "kasuri-methi",
+   "title": "Dried fenugreek leaves",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "632b8baa9c6e9ae1"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "ground-coriander",
+   "title": "Ground coriander",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "8e393183a4169373"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "turmeric",
+   "title": "Ground turmeric",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "6ccc02f329c503ab"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "garam-masala",
+   "title": "Garam masala",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "ed961269e4053696"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "pav-bhaji-masala",
+   "title": "Pav bhaji masala",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "15fbab636d7eaa10"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "chili-powder",
+   "title": "Kashmiri chili powder",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "eb779aecd9f411cd"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "dried-red-chili",
+   "title": "Dried red chilies",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "b8275736f9660a06"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "asafoetida",
+   "title": "Asafoetida",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "54b01ed7894f4df7"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cardamom",
+   "title": "Green cardamom pods",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "297f7259849d446a"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "black-tea",
+   "title": "Black tea leaves",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "2ffdb5bcdabca8f5"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "salt",
+   "title": "Salt",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "9478dbbbe7c87e8f"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "sugar",
+   "title": "Sugar",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "428d1125106e48c8"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "water",
+   "title": "Water",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "ab947b447a8145b4"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "onion",
+   "title": "Onion",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "f02cbbec7e36e4c2"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "garlic",
+   "title": "Garlic",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "737e717ca813875a"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "ginger",
+   "title": "Fresh ginger",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "edd7f94d491a1822"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "ground-ginger",
+   "title": "Ground ginger",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "85d284bed61a8498"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "green-chili",
+   "title": "Green chili",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "8233d018a879269b"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "lemon",
+   "title": "Lemon",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "ca68b375e5856161"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cilantro",
+   "title": "Cilantro",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "c0bf54be375459ef"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "spinach-fresh",
+   "title": "Fresh spinach",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "a464086f7071af87"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "kale",
+   "title": "Kale, stems removed",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "78b0913e93e96726"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "fresh-tomatoes",
+   "title": "Tomatoes, medium",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "7425eca704f6ef81"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "potato",
+   "title": "Potatoes, medium",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "544e75b80324ff10"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cauliflower",
+   "title": "Cauliflower",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "b117eb34f72c63ff"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "bell-pepper",
+   "title": "Green bell pepper",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "349c46cadaefd6d9"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "spinach-frozen",
+   "title": "Frozen spinach",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "b160b9540947e57b"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "frozen-peas",
+   "title": "Frozen peas",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "c128e62c5417540e"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "canned-tomatoes",
+   "title": "Canned tomatoes",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "f0644e5f309078a5"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "tomato-puree",
+   "title": "Tomato purée (passata)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "770c8ff9d51bb806"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "dried-chickpeas",
+   "title": "Dried chickpeas",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "aed571521e280eee"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "chickpeas",
+   "title": "Chickpeas, cooked or canned",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "52488dc4fb35ef82"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "chana-dal",
+   "title": "Chana dal (split Bengal gram)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "0086e5414135e8a1"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "kala-chana",
+   "title": "Kala chana (brown chickpeas), dried",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "7c241b73bc00a8ca"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "red-lentils",
+   "title": "Red lentils (masoor dal)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "15a92766b303827c"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "moong-dal",
+   "title": "Split yellow moong dal",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "2ac583e74d241ac3"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "besan",
+   "title": "Gram flour (besan)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "5cf156bda68f1339"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "atta",
+   "title": "Whole wheat flour (atta)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "a4482da8a6b349f7"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "basmati",
+   "title": "White basmati rice",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "241c9b9136c0ef2a"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "brown-basmati",
+   "title": "Brown basmati rice",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "918d2a2df1b8072c"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "coconut-milk",
+   "title": "Canned coconut milk, full fat",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "b0864271b54825ea"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cashews",
+   "title": "Raw cashews",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "67de9093f4fe41aa"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "sunflower-seeds",
+   "title": "Hulled sunflower seeds",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "bf5844cbf27e7c9e"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "roti",
+   "title": "Whole wheat rotis",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "2b150715e43b33ba"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "pav",
+   "title": "Soft bread rolls (pav)",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "eb9b47ba6fc344ab"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "paneer",
+   "title": "Paneer",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "e1905d8fd98015c2"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "cream",
+   "title": "Heavy cream",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "25f329c67ee68792"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "yogurt",
+   "title": "Plain whole-milk yogurt",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "1f909e10fb6243c4"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "milk",
+   "title": "Whole milk",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "f515aa4441bacd77"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "oat-milk",
+   "title": "Oat milk, unsweetened",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "d05cee3ca1622cf5"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "soy-milk",
+   "title": "Soy milk, unsweetened",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "4a2d39bee73645a3"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "soy-yogurt",
+   "title": "Plain soy yogurt, unsweetened",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "81dc8a348899bb07"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "eggs",
+   "title": "Eggs, large",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "ed876310f337c8fd"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "tofu",
+   "title": "Extra-firm tofu",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "813abc389b3b390d"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "goat-bone-in",
+   "title": "Goat meat, bone-in curry cut",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "f4c6955b1ebadcba"
+  },
+  {
+   "source": "misematch/items.js",
+   "type": "item",
+   "id": "lamb-bone-in",
+   "title": "Lamb, bone-in curry cut",
+   "publication": "fixture",
+   "deps": [],
+   "hash": "788ab174496949fd"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:rajma-masala",
+   "idDerived": true,
+   "title": "Rajma masala",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "7d5e173c1a41f326"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:paneer-bhurji",
+   "idDerived": true,
+   "title": "Paneer bhurji",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "a1e4198ff739b496"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:baingan-bharta",
+   "idDerived": true,
+   "title": "Baingan bharta",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "3ff844504478a9d1"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:bhindi-masala",
+   "idDerived": true,
+   "title": "Bhindi masala",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "9c63a23601f9eece"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:soya-chunk-curry",
+   "idDerived": true,
+   "title": "Soya chunk curry",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "2d36a3e59d6de289"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:masoor-dal",
+   "idDerived": true,
+   "title": "Masoor dal",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "62d64ecfc2128b0d"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:kadhi-pakora",
+   "idDerived": true,
+   "title": "Kadhi pakora",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "bd3c4d3ac63f6f65"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:vegetable-pulao",
+   "idDerived": true,
+   "title": "Vegetable pulao",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "18b916fa976ed6f1"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:moong-dal-khichdi",
+   "idDerived": true,
+   "title": "Moong dal khichdi",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "57c5576fdf3ef666"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:home-style-chicken-curry",
+   "idDerived": true,
+   "title": "Home-style chicken curry",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "409a35b8f8a1edd9"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:egg-curry",
+   "idDerived": true,
+   "title": "Egg curry",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "8e94175c395e3c0b"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:aloo-matar",
+   "idDerived": true,
+   "title": "Aloo matar",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "be5519518cd24fba"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:tandoori-roast-gobi",
+   "idDerived": true,
+   "title": "Tandoori roast gobi",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "b3c82e5437b475bb"
+  },
+  {
+   "source": "rozana/recipeSeed.js",
+   "type": "recipe",
+   "id": "rozana-seed:kerala-coconut-stew",
+   "idDerived": true,
+   "title": "Kerala coconut stew",
+   "publication": "seed; live Base44 status unverified",
+   "deps": [],
+   "hash": "8735861dce0398ec"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "recipe",
+   "id": "rozana-demo:matar-paneer",
+   "idDerived": true,
+   "title": "Matar paneer",
+   "publication": "demo-only fixture",
+   "deps": [],
+   "hash": "e48c2b9b0db7de04"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "recipe",
+   "id": "rozana-demo:palak-paneer",
+   "idDerived": true,
+   "title": "Palak paneer",
+   "publication": "demo-only fixture",
+   "deps": [],
+   "hash": "a02d4a21dea720a4"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "version",
+   "id": "rozana-demo:palak-paneer#palak-paneer",
+   "title": "Palak paneer",
+   "publication": "demo-only fixture",
+   "deps": [
+    "recipe:rozana-demo:palak-paneer"
+   ],
+   "hash": "77222b7abcd95174"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "version",
+   "id": "rozana-demo:palak-paneer#palak-tofu",
+   "title": "Palak tofu",
+   "publication": "demo-only fixture",
+   "deps": [
+    "recipe:rozana-demo:palak-paneer"
+   ],
+   "hash": "b404cc7136354181"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "recipe",
+   "id": "rozana-demo:soft-roti",
+   "idDerived": true,
+   "title": "Soft roti",
+   "publication": "demo-only fixture",
+   "deps": [],
+   "hash": "754a78391fb9e9c4"
+  },
+  {
+   "source": "rozana/demoRecipes.js",
+   "type": "recipe-swap",
+   "id": "roti-yogurt-tofu",
+   "title": "Yogurt to Silken tofu",
+   "publication": "demo-only; held as development material",
+   "deps": [
+    "recipe:rozana-demo:soft-roti"
+   ],
+   "hash": "e12ea099e537f229"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-cream-cottage",
+   "title": "cream to Blended cottage cheese",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "de6c94d268508bb0"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-cream-paneer",
+   "title": "cream to Paneer and water cream",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "6d96ab7bd1ce5b9b"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-cream-cashew-tofu",
+   "title": "cream to Cashew and tofu cream",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "2cdfecdfdda7d36e"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-cream-peas",
+   "title": "cream to Blended green peas",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "25dd2a8197f9a86e"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-paneer-tofu",
+   "title": "paneer to Firm tofu",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "d3c8591ee070e4e7"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-ghee-oil",
+   "title": "ghee to Sunflower oil",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "49abc36aae999dbe"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-yogurt-coconut",
+   "title": "yogurt to Coconut yogurt",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "ad006d00f0e1628e"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-butter-oil",
+   "title": "butter to Olive oil",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "9edf07708fc4d42d"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-potato-sweet",
+   "title": "potato to Sweet potato",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "c8492fc6a2bca87c"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-toor-moong",
+   "title": "toor dal to Moong dal",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "32f12df377597e6f"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-chickpea-black",
+   "title": "chickpeas to Black chickpeas",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "55d1a813cb28fea6"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-paneer-soya",
+   "title": "paneer to Soya chunks",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "984a7dc3b9eec7be"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-cashew-melon",
+   "title": "cashew to Melon seeds (magaz)",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "f19f978d212ae87a"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-yogurt-cashew",
+   "title": "yogurt to Cashew yogurt",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "f9c523b12d6e0ceb"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-milk-oat",
+   "title": "milk to Oat milk",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "1b486b3409281e76"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-peanut-sunflower",
+   "title": "peanut to Sunflower seeds",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "2c785f73335d738b"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-jaggery-dates",
+   "title": "jaggery to Dates",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "c21f32d369ae7b16"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-potato-cauliflower",
+   "title": "potato to Cauliflower",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "76e279b8e26e8339"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-rice-millet",
+   "title": "rice to Foxtail millet",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "1b860bd211a90619"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-toor-masoor",
+   "title": "toor dal to Masoor dal",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "944067db36df2a2d"
+  },
+  {
+   "source": "rozana/swapLibrary.js",
+   "type": "general-swap",
+   "id": "lib-ghee-coconut-oil",
+   "title": "ghee to Coconut oil",
+   "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
+   "deps": [],
+   "hash": "e114d8538a965162"
+  }
+ ]
+}

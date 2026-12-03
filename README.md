@@ -1,4 +1,4 @@
-# Rozana demo
+# app01 demo
 
 A working demo: a journey selector on the left and a phone-sized batch-cooking app on the right. Static HTML, CSS and JavaScript with no build step and no dependencies.
 

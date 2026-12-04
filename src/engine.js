@@ -363,6 +363,29 @@ export function disclosures(derived) {
 }
 const add = (m, k, v) => { if (!m.has(k)) m.set(k, new Set()); m.get(k).add(v); };
 
+/** Allergen families the engine tags, as { key, label }, in the source's order. */
+export const ALLERGEN_FAMILIES = Object.entries(ALLERGEN_LABEL).map(([key, label]) => ({ key, label }));
+const AUTHORED_TAG = { nuts: "tree-nut", "tree-nuts": "tree-nut", peanuts: "peanut", eggs: "egg", wheat: "gluten" };
+
+/**
+ * Which of someone's flagged families a derived version lists, with the ingredients that
+ * carry each. Matches only the tags in the data: an empty result never means "free from".
+ * @param {object} derived
+ * @param {string[]} flags family keys from ALLERGEN_FAMILIES
+ * @returns {{ key: string, label: string, via: string[] }[]}
+ */
+export function flaggedIn(derived, flags) {
+  if (!flags?.length) return [];
+  const hits = new Map();
+  for (const l of derived.lines) for (const e of l.entries) {
+    const item = derived.recipe.model === "catalogue" ? ITEMS[e.itemId] : null;
+    const tags = item ? item.contains ?? [] : (e.allergens ?? []).map((t) => AUTHORED_TAG[t] ?? t);
+    const name = item ? item.short ?? item.name.toLowerCase() : String(e.label ?? "").toLowerCase();
+    for (const t of tags) if (flags.includes(t)) add(hits, t, name);
+  }
+  return ALLERGEN_FAMILIES.filter((f) => hits.has(f.key)).map((f) => ({ ...f, via: [...hits.get(f.key)] }));
+}
+
 /** What a change introduces or removes, so it can be shown in the preview and on the applied recipe. */
 export function disclosureDiff(before, after) {
   const a = disclosures(before); const b = disclosures(after);

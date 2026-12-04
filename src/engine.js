@@ -1,5 +1,5 @@
 // Pure logic, no DOM. Derives a version of a recipe from the untouched source plus
-// { portions, applied (MiseMatch rule IDs), versionKey (Rozana authored version) }.
+// { portions, applied (MiseMatch rule IDs), versionKey (Base44 prototype authored version) }.
 //
 // Calculation contract (from the brief):
 //   factor = requested portions / base yield, applied to every quantity.
@@ -217,7 +217,7 @@ export function potNutrition(derived) {
     const v = n === "fiber" ? per.fiber ?? per.fibre : per[n];
     nutrients[n] = v == null ? { total: null, missing: ["not in the source record"] } : { total: v * base * derived.factor, missing: [] };
   }
-  return { kind: "authored", nutrients, includes: includesText(derived), basis: "Authored per-serving estimate from the Rozana record, multiplied by its base yield. Not a measurement. No range is recorded." };
+  return { kind: "authored", nutrients, includes: includesText(derived), basis: "Authored per-serving estimate from the Base44 prototype record, multiplied by its base yield. Not a measurement. No range is recorded." };
 }
 
 function includesText(derived) {
@@ -382,7 +382,7 @@ export function leadSuggestion(recipe, state) {
     for (const v of opts) {
       const c = compare(recipe, state, { kind: "version", id: v.key });
       const gain = (c.perB.protein.mid ?? 0) - (c.perA.protein.mid ?? 0);
-      if (c.check.status === "supported" && gain >= 2) return { option: { kind: "version", id: v.key }, label: v.name, outcome: outcomeText(c), reason: "An authored version of this dish in the Rozana record.", compare: c, base };
+      if (c.check.status === "supported" && gain >= 2) return { option: { kind: "version", id: v.key }, label: v.name, outcome: outcomeText(c), reason: "An authored version of this dish in the Base44 prototype record.", compare: c, base };
     }
     return null;
   }
@@ -454,7 +454,7 @@ export function allOptions(recipe, state) {
 const sameIngredients = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Rozana's 21 general swaps, preserved and checked against this recipe by exact
+ * The Base44 prototype's 21 general swaps, preserved and checked against this recipe by exact
  * ingredient match. None is eligible: the source records no ingredient role,
  * preparation, serving bounds or combination constraints for them.
  */

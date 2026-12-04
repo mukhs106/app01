@@ -146,7 +146,7 @@ test("unknown allergen data propagates as unknown, and label checks are carried 
   assert.equal(soy.disclosure.introduced[0].family, "soy");
 });
 
-test("bone-in curry nutrition stays unknown; Rozana fiber is unavailable", () => {
+test("bone-in curry nutrition stays unknown; Base44 prototype fiber is unavailable", () => {
   const per = perShare(potNutrition(derive(getRecipe("goat-curry"), S(4))), 4);
   assert.equal(per.protein.mid, null);
   assert.equal(per.kcal.mid, null);

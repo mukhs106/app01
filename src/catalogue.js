@@ -5,7 +5,7 @@
 // Two recipe models are kept apart because their data is different in kind:
 //   "catalogue"  MiseMatch recipes: ingredient IDs from items.js, authored swap
 //                rules and bundles, nutrition computed from per-100 g fixtures.
-//   "authored"   Rozana recipes: ingredient names with authored allergen tags,
+//   "authored"   Base44 prototype recipes: ingredient names with authored allergen tags,
 //                authored versions, an authored per-serving nutrition figure.
 
 import { RECIPES, HERO_RECIPE_ID } from "../sources/misematch/recipes.js";
@@ -38,7 +38,7 @@ const misematch = RECIPES.map((r) => ({
   raw: r,
 }));
 
-// Rozana seed records were never created as rows from this file ("Recipe records are
+// Base44 prototype seed records were never created as rows from this file ("Recipe records are
 // live app data and cannot be written from a branch"), so they carry no source ID.
 // The demo derives a stable ID from the title and says so.
 const rozana = [
@@ -48,7 +48,7 @@ const rozana = [
   id: `rozana-${kind}:${slug(r.title)}`,
   model: "authored",
   source: {
-    system: "Rozana (Base44)",
+    system: "Base44 prototype",
     file: kind === "seed" ? "sources/rozana/recipeSeed.js" : "sources/rozana/demoRecipes.js",
     sourceId: null,
     idDerived: true,
@@ -79,7 +79,7 @@ export const DEVELOPMENT_HOLDS = [
     id: "notion:blended-tofu-roti-dough",
     recipeIds: ["rozana-demo:soft-roti"],
     label: "Blended tofu instead of water in roti dough",
-    source: "Notion, Rozana / Swap library (page 41bd4054…f8c3), unverified",
+    source: "Notion, swap library (page 41bd4054…f8c3), unverified",
     reason: "In development. The tofu-to-flour ratio and the soft versus firm tofu difference are not recorded yet, so it isn't offered. Adds soy.",
   },
   {
@@ -102,6 +102,6 @@ export const DEMO_EDITORIAL = {
 // Recorded editorial decisions carried forward from the sources.
 export const EDITORIAL_RECORD = [
   "Tomato and egg stir-fry was removed from MiseMatch on 2 Nov 2026 (outside the South Asian focus). It is not restored here.",
-  "Punjabi kadhi (no pakoras, MiseMatch) and Kadhi pakora (Rozana seed) are separate dishes.",
-  "Masoor dal tadka (MiseMatch), Masoor dal (Rozana seed) and Dal tadka (live Base44, not exported) are separate dishes.",
+  "Punjabi kadhi (no pakoras, MiseMatch) and Kadhi pakora (Base44 prototype seed) are separate dishes.",
+  "Masoor dal tadka (MiseMatch), Masoor dal (Base44 prototype seed) and Dal tadka (live Base44, not exported) are separate dishes.",
 ];

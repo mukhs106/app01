@@ -1,12 +1,17 @@
 // Local persistence with a session-only fallback. Every access is wrapped:
 // storage can be blocked, full or missing (private windows, previews).
 
-const KEY = "rozana-demo:v1";
+const KEY = "app01-demo:v1";
+// Earlier key, from before the rename. Read once so saved batches carry over.
+const LEGACY_KEY = "rozana-demo:v1";
 let mode = "local"; // "local" | "session" | "memory"
 let memory = null;
 
 function tryGet(storage) {
-  try { const raw = storage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch { return undefined; }
+  try {
+    const raw = storage.getItem(KEY) ?? storage.getItem(LEGACY_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return undefined; }
 }
 function trySet(storage, value) {
   try { storage.setItem(KEY, JSON.stringify(value)); return true; } catch { return false; }

@@ -1,6 +1,6 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "rozana-demo", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.mjs", "8080"], "port": 8080 }
+    { "name": "app01-demo", "runtimeExecutable": "node", "runtimeArgs": ["scripts/serve.mjs", "8080"], "port": 8080 }
   ]
 }

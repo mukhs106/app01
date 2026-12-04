@@ -5,11 +5,12 @@ import {
 } from "./engine.js";
 import { qty, nutrient, NUTRIENT_LABEL, shareText, esc, date } from "./format.js";
 import { load, save, storageMode } from "./store.js";
+import { photo, dishPhoto, STORY_PHOTOS, PHOTO_CREDIT } from "./images.js";
 
 // ------------------------------------------------------------ journeys
 
 const JOURNEYS = [
-  { id: "start", label: "Get started", seed: () => ({ screen: "welcome" }) },
+  { id: "start", label: "Get started", seed: () => ({ screen: "onboard", onboardStep: 0 }) },
   { id: "plan", label: "Plan a few lunches", seed: () => ({ screen: "library" }) },
   { id: "adjust", label: "Adjust a recipe", seed: () => ({ screen: "recipe", recipeId: "chana-masala", portions: 4, applied: [] }) },
   { id: "cook", label: "Cook and pack", seed: () => ({ screen: "cook", recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], suggestion: { "chana-masala": "applied" } }) },
@@ -30,7 +31,7 @@ const SAMPLE_BATCH = {
 
 function blankDraft() {
   return {
-    screen: "welcome", recipeId: null, portions: null, portionsInput: null, portionsError: null,
+    screen: "onboard", onboardStep: 0, aboutFrom: null, recipeId: null, portions: null, portionsInput: null, portionsError: null,
     applied: [], versionKey: null, from: "library", batchId: null, compare: null, undo: null,
     suggestion: {}, pack: null, sourceBatchId: null, againInput: null, againError: null, flash: null,
   };
@@ -88,6 +89,20 @@ const actions = {
     flashRail = `Restarted “${JOURNEYS.find((j) => j.id === state.current).label}”. Saved batches are kept.`;
   },
   library() { go("library"); },
+  onboardNext() {
+    const d = draft();
+    d.onboardStep = Math.min(ONBOARDING.length - 1, (d.onboardStep ?? 0) + 1);
+    screenChanged = true;
+  },
+  onboardPrev() {
+    const d = draft();
+    d.onboardStep = Math.max(0, (d.onboardStep ?? 0) - 1);
+    screenChanged = true;
+  },
+  about() {
+    const d = draft();
+    go("about", { aboutFrom: d.screen });
+  },
   batches() { go("batches"); },
   open(id) {
     const r = getRecipe(id);
@@ -95,7 +110,8 @@ const actions = {
   },
   back() {
     const d = draft();
-    const map = { library: "welcome", recipe: d.from === "batch" ? "batch" : "library", compare: "recipe", swaps: "recipe", cook: "recipe", pack: "cook", batch: "batches", batches: "library" };
+    if (d.screen === "about") { go(d.aboutFrom ?? "recipe", { aboutFrom: null }); return; }
+    const map = { library: "onboard", recipe: d.from === "batch" ? "batch" : "library", compare: "recipe", swaps: "recipe", cook: "recipe", pack: "cook", batch: "batches", batches: "library" };
     if (d.screen === "compare" && d.compare) actions.keep(true);
     else go(map[d.screen] ?? "library");
   },
@@ -250,7 +266,19 @@ const btn = (label, action, { kind = "secondary", args = [], id = "", attrs = ""
 
 function header(title, { back = true, right = "batches" } = {}) {
   const r = right === "batches" ? btn("My batches", "batches", { kind: "link" }) : right === "library" ? btn("Recipes", "library", { kind: "link" }) : "";
-  return `<div class="appbar">${back ? `<button type="button" class="btn btn--icon" data-action="back" aria-label="Back"><span aria-hidden="true">←</span></button>` : "<span></span>"}<span class="appbar__title">${esc(title)}</span>${r}</div>`;
+  return `<div class="appbar">${back ? `<button type="button" class="btn btn--icon" data-action="back" aria-label="Back">${icon("back")}</button>` : "<span></span>"}<span class="appbar__title">${esc(title)}</span>${r}</div>`;
+}
+
+const icon = (name) => `<img class="icon" src="./assets/icons/${name}.svg" alt="" aria-hidden="true">`;
+const aboutLink = (label = "About these numbers") => `<button type="button" class="btn btn--link btn--inline" data-action="about">${icon("info")}<span>${label}</span></button>`;
+
+/** "about 16 g protein · 12 g fiber · 520 kcal", skipping anything unavailable. */
+function compactPer(per) {
+  const parts = [];
+  if (per.protein?.mid != null) parts.push(`${Math.round(per.protein.mid)} g protein`);
+  if (per.fiber?.mid != null) parts.push(`${Math.round(per.fiber.mid)} g fiber`);
+  if (per.kcal?.mid != null) parts.push(`${Math.round(per.kcal.mid / 10) * 10} kcal`);
+  return parts.length ? `About ${parts.join(" · ")}` : "Estimate unavailable for this dish";
 }
 
 function flash(d) {
@@ -314,43 +342,105 @@ function estimateRows(per, list) {
 }
 
 function estimateFootnote(pot) {
-  return `<p class="note"><strong class="strong">Illustrative demo estimates.</strong> ${esc(pot.basis)}</p><p class="note">Covers: ${esc(pot.includes)}</p>`;
+  return `<p class="note"><strong class="strong">Illustrative demo estimates.</strong> Covers ${esc(lowerFirst(pot.includes))}</p>${aboutLink()}`;
 }
+const lowerFirst = (t) => String(t ?? "").replace(/^./, (c) => c.toLowerCase());
 
 // ------------------------------------------------------------ screens
 
-function screenWelcome() {
-  return `<div class="screen screen--welcome">
-    <h1 class="h1" tabindex="-1">Rozana</h1>
-    <p class="lede">Cook one batch, pack it into portions, and see what each one holds.</p>
-    <p class="body">No account, diners or goals needed. Pick a dish and the number of portions.</p>
-    <div class="actions">${btn("Choose a dish", "library", { kind: "primary" })}${btn("My batches", "batches", { kind: "secondary" })}</div>
+const ONBOARDING = [
+  {
+    img: STORY_PHOTOS.cook,
+    title: "Cook the food you already make",
+    body: "Pick a dish you know and how many portions you need. app 01 scales every ingredient for the whole pot.",
+  },
+  {
+    img: STORY_PHOTOS.pack,
+    title: "Pack it, then see what each one holds",
+    body: "Count the containers you actually filled. The estimate per container updates, and the pot stays the same.",
+  },
+  {
+    img: STORY_PHOTOS.choose,
+    title: "Your recipe, your call",
+    body: "If a change could be worth trying, you'll see it beside the recipe. Keeping the original is always one tap.",
+  },
+];
+
+function screenOnboard(d) {
+  const i = Math.min(ONBOARDING.length - 1, Math.max(0, d.onboardStep ?? 0));
+  const s = ONBOARDING[i];
+  const last = i === ONBOARDING.length - 1;
+  return `<div class="onboard">
+    <div class="onboard__top">
+      <span class="wordmark">app 01</span>
+      ${last ? "<span></span>" : btn("Skip", "library", { kind: "link" })}
+    </div>
+    <figure class="onboard__media${s.img.cutout ? " onboard__media--cutout" : ""}">${photo(s.img, { eager: true })}</figure>
+    <div class="onboard__text">
+      <p class="eyebrow" aria-live="polite">${i + 1} of ${ONBOARDING.length}</p>
+      <h1 class="h1" tabindex="-1">${esc(s.title)}</h1>
+      <p class="body">${esc(s.body)}</p>
+      ${i === 0 ? `<p class="note">No account, diners or goals needed.</p>` : ""}
+    </div>
+    <div class="onboard__actions">
+      ${last
+        ? `${btn("Choose a dish", "library", { kind: "primary" })}${btn("See my batches", "batches", { kind: "secondary" })}`
+        : `${btn("Next", "onboardNext", { kind: "primary" })}${i > 0 ? btn("Back", "onboardPrev", { kind: "quiet" }) : ""}`}
+    </div>
   </div>`;
 }
 
 function recipeRow(r, note) {
   const meta = [`Makes ${r.servings} portions`, r.minutes ? `${r.minutes} min` : null].filter(Boolean).join(" · ");
-  return `<li><button type="button" class="row" data-action="open" data-args="${esc(JSON.stringify([r.id]))}">
-    <span class="row__title">${esc(r.title)}</span>
-    <span class="row__sub">${esc(r.subtitle)}</span>
-    <span class="row__meta">${esc(meta)}${note ? ` · ${esc(note)}` : ""}</span>
+  const p = dishPhoto(r.id);
+  return `<li><button type="button" class="row${p ? " row--thumb" : ""}" data-action="open" data-args="${esc(JSON.stringify([r.id]))}">
+    <span class="row__text">
+      <span class="row__title">${esc(r.title)}</span>
+      <span class="row__sub">${esc(r.subtitle)}</span>
+      <span class="row__meta">${esc(meta)}${note ? ` · ${esc(note)}` : ""}</span>
+    </span>
+    ${p ? `<span class="row__thumb">${photo({ ...p, alt: "" }, { sizes: "88px" })}</span>` : ""}
   </button></li>`;
+}
+
+function featuredRow(r) {
+  const p = dishPhoto(r.id);
+  const meta = [`Makes ${r.servings} portions`, r.minutes ? `${r.minutes} min` : null].filter(Boolean).join(" · ");
+  return `<button type="button" class="feature" data-action="open" data-args="${esc(JSON.stringify([r.id]))}">
+    ${p ? `<span class="feature__media">${photo({ ...p, alt: "" }, { eager: true })}</span>` : ""}
+    <span class="feature__text">
+      <span class="eyebrow">An easy place to start</span>
+      <span class="feature__title">${esc(r.title)}</span>
+      <span class="row__sub">${esc(r.subtitle)}</span>
+      <span class="row__meta">${esc(meta)}</span>
+    </span>
+  </button>`;
 }
 
 function screenLibrary(d) {
   const mm = RECIPE_LIST.filter((r) => r.model === "catalogue");
   const hero = mm.find((r) => r.id === "chana-masala");
   const rest = mm.filter((r) => r !== hero);
-  const rz = RECIPE_LIST.filter((r) => r.model === "authored");
+  const more = RECIPE_LIST.filter((r) => r.model === "authored");
   return `${header("Recipes", { back: state.current === "start", right: "batches" })}
   <div class="screen">
-    <h1 class="h1" tabindex="-1">Recipes</h1>
+    <h1 class="h1" tabindex="-1">What are you cooking?</h1>
+    <p class="meta">Choose a dish, then how many portions.</p>
     ${flash(d)}
-    <ul class="rows">${recipeRow(hero, "an easy place to start")}${rest.map((r) => recipeRow(r)).join("")}</ul>
-    <h2 class="h2 section-gap">From the Rozana drafts</h2>
-    <p class="note">These come from Rozana's seed and demo files. Their publication status is unverified, and they have no authored swaps yet.</p>
-    <ul class="rows">${rz.map((r) => recipeRow(r, r.source.file.includes("demo") ? "demo fixture" : "seed")).join("")}</ul>
+    ${featuredRow(hero)}
+    <ul class="rows">${rest.map((r) => recipeRow(r)).join("")}</ul>
+    <h2 class="h2 section-gap">More recipes</h2>
+    <p class="note">These can be scaled and packed. No swaps are written for them yet.</p>
+    <ul class="rows">${more.map((r) => recipeRow(r)).join("")}</ul>
   </div>`;
+}
+
+/** What one portion's estimate includes, in a few words: "with basmati rice" or "curry only". */
+function scopeShort(derived) {
+  if (derived.recipe.model !== "catalogue") return "dish only";
+  const serve = derived.lines.filter((l) => l.group === "serve" && !l.omitted && l.entries.length)
+    .flatMap((l) => l.entries.map((e) => (e.itemId ? getItemName(e.itemId) : e.label).toLowerCase()));
+  return serve.length ? `with ${serve.join(" and ")}` : "dish only";
 }
 
 function screenRecipe(d) {
@@ -367,18 +457,21 @@ function screenRecipe(d) {
   }
   const label = versionLabel(recipe, rs);
   const isOriginal = label === "Original";
+  const p = dishPhoto(recipe.id);
   const minus = `<button type="button" class="btn btn--step" data-action="step" data-args="[-1]" aria-label="One fewer portion" ${d.portions <= 1 ? "disabled" : ""}>−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="step" data-args="[1]" aria-label="One more portion" ${d.portions >= MAX_PORTIONS ? "disabled" : ""}>+</button>`;
+  const scaleHint = d.portions !== recipe.servings ? `Quantities × ${fmtFactor(derived.factor)} of the original ${recipe.servings}. ` : "";
   return `${header(d.from === "batch" ? "From a saved batch" : "Recipe")}
+  ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(recipe.title)}</h1>
     <p class="sub">${esc(recipe.subtitle)}</p>
     <p class="meta">Original recipe makes ${recipe.servings} portions${recipe.minutes ? ` · about ${derived.minutes} min` : ""}</p>
     ${flash(d)}
     ${stepper({ id: "portions", label: "Portions to cook", value: d.portions, input: d.portionsInput, error: d.portionsError, minus, plus,
-      hint: d.portions !== recipe.servings ? `Quantities × ${fmtFactor(derived.factor)} of the original ${recipe.servings}.` : null })}
+      hint: `${scaleHint}<span class="per-line">${esc(compactPer(per))} per portion, ${esc(scopeShort(derived))}.</span>${aboutLink("How this is estimated")}` })}
     ${lead ? `<section class="suggest" aria-labelledby="suggest-h">
-        <p class="eyebrow">One option for this batch</p>
+        <p class="eyebrow">${icon("swap")}One option for this batch</p>
         <h2 class="h2" id="suggest-h">${esc(lead.label)}</h2>
         ${lead.outcome ? `<p class="outcome">${esc(lead.outcome)}</p>` : ""}
         <p class="body">${esc(lead.reason)}</p>
@@ -386,10 +479,10 @@ function screenRecipe(d) {
       </section>` : ""}
     <div class="version">
       <h2 class="h2" id="version-heading" tabindex="-1">Version: ${esc(label)}</h2>
-      ${!isOriginal ? `<p class="note">${recipe.model === "catalogue" ? "Suggested rules from MiseMatch. Not kitchen-tested." : "Authored version from the Rozana record. No kitchen-testing record."}</p>` : ""}
+      ${!isOriginal ? `<p class="note">${recipe.model === "catalogue" ? "Suggested changes. Not kitchen-tested yet." : "Authored version of this dish. Not kitchen-tested yet."}</p>` : ""}
       ${status.status === "untested" ? `<p class="warn">Untested combination: ${esc(status.untested.join("; "))}. These rules weren't written to be used together.</p>` : ""}
       <div class="actions actions--row">
-        ${d.undo ? btn(`Undo (back to ${esc(d.undo.label)})`, "undo", { kind: "secondary" }) : ""}
+        ${d.undo ? `<button type="button" class="btn btn--secondary btn--with-icon" data-action="undo" data-args="[]">${icon("undo")}<span>Undo (back to ${esc(d.undo.label)})</span></button>` : ""}
         ${btn("All swaps", "swaps", { kind: "quiet", id: "all-swaps" })}
       </div>
     </div>
@@ -403,14 +496,10 @@ function screenRecipe(d) {
       ${method(derived)}
     </section>
     <details class="block details">
-      <summary>Estimate per portion</summary>
+      <summary>Full estimate per portion</summary>
       <dl class="kvs">${estimateRows(per, ["protein", "fiber", "kcal", "carbs", "fat"])}</dl>
       ${estimateFootnote(pot)}
     </details>
-    <section class="block">
-      <h2 class="h2">Source</h2>
-      <p class="note">${esc(recipe.source.system)}: ${esc(recipe.source.publication)} ${esc(recipe.source.testing)}</p>
-    </section>
     <div class="actions">${btn("Cook this batch", "cook", { kind: "primary", attrs: status.status === "blocked" ? "disabled" : "" })}</div>
   </div>`;
 }
@@ -444,7 +533,7 @@ function screenCompare(d) {
     ...disc.unknown.map((x) => `Allergen information for ${x} is unavailable. Check the label.`),
   ];
   const blocked = c.check.status === "blocked";
-  return `<div class="appbar"><span></span><span class="appbar__title">Compare versions</span><button type="button" class="btn btn--icon" data-action="back" aria-label="Close comparison, keep current recipe"><span aria-hidden="true">×</span></button></div>
+  return `<div class="appbar"><span></span><span class="appbar__title">Compare versions</span><button type="button" class="btn btn--icon" data-action="back" aria-label="Close comparison, keep current recipe">${icon("close")}</button></div>
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(nameB)}</h1>
     <p class="meta">${esc(recipe.title)} · whole pot for ${d.portions} portions</p>
@@ -471,7 +560,7 @@ function screenCompare(d) {
     ${effects.length ? `<section class="block"><h2 class="h2">What changes in the kitchen</h2><dl class="effects">${effects.map((e) => `<div><dt>${K[e.k] ?? e.k}${multi ? ` · ${esc(e.who)}` : ""}</dt><dd>${esc(e.v)}</dd></div>`).join("")}</dl></section>` : ""}
     ${c.steps.length || c.droppedSteps.length ? `<section class="block"><h2 class="h2">Method changes</h2><ol class="plain steps-diff">${c.steps.map((s) => `<li><span class="tag">${s.previous ? "Changed step" : "New step"}</span> ${esc(s.text)}${s.previous ? `<span class="was">Was: ${esc(s.previous)}</span>` : ""}</li>`).join("")}${c.droppedSteps.map((s) => `<li><span class="tag">Removed step</span> <span class="was">${esc(s.text)}</span></li>`).join("")}</ol></section>` : ""}
     ${discItems.length ? `<section class="block"><h2 class="h2">Ingredients to know about</h2><ul class="plain">${discItems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-    <p class="note">${recipe.model === "catalogue" ? "Suggested rule written for this dish in MiseMatch. Not cooked and checked yet." : "Authored version in the Rozana record. No kitchen-testing record."}</p>
+    <p class="note">${recipe.model === "catalogue" ? "A suggested change written for this dish. It hasn't been cooked and checked yet." : "An authored version of this dish. It hasn't been cooked and checked yet."}</p>
     <div class="actions">
       ${blocked ? "" : btn(c.check.status === "untested" ? "Use this untested version" : c.option.kind === "remove" ? "Remove it" : "Use this version", "use", { kind: "primary" })}
       ${btn(nameA === "Original" ? "Keep original" : "Keep current", "keep", { kind: "secondary" })}
@@ -504,7 +593,7 @@ function screenSwaps(d) {
     ${sec("Single changes", o.singles.length ? `<ul class="opts">${o.singles.map(optionItem).join("")}</ul>` : "", `<p class="note">Suggested rules written for this dish. None has been kitchen-tested.</p>`)}
     ${sec("Combinations", o.bundles.length ? `<ul class="opts">${o.bundles.map(optionItem).join("")}</ul>` : "", `<p class="note">Choosing a combination replaces your current changes.</p>`)}
     ${sec("Asked about, not offered", o.explained.length ? `<ul class="plain">${o.explained.map((x) => `<li><strong class="strong">${esc(x.label)}.</strong> ${esc(x.reason)}</li>`).join("")}</ul>` : "")}
-    ${sec("General rules", o.general.length ? `<ul class="plain">${o.general.map((x) => `<li><strong class="strong">${esc(x.label)}.</strong> ${esc(x.reason)}${x.adds.length ? ` Would add ${esc(x.adds.join(", "))}.` : ""}</li>`).join("")}</ul>` : "", `<p class="note">From Rozana's general swap library, matched to this recipe by exact ingredient name.</p>`)}
+    ${sec("General rules", o.general.length ? `<ul class="plain">${o.general.map((x) => `<li><strong class="strong">${esc(x.label)}.</strong> ${esc(x.reason)}${x.adds.length ? ` Would add ${esc(x.adds.join(", "))}.` : ""}</li>`).join("")}</ul>` : "", `<p class="note">From the general swap library, matched to this recipe by exact ingredient name.</p>`)}
     ${sec("In development", o.holds.length ? `<ul class="plain">${o.holds.map((x) => `<li><strong class="strong">${esc(x.label)}.</strong> ${esc(x.reason)}</li>`).join("")}</ul>` : "")}
     ${!o.singles.length && !o.versions.length && !o.bundles.length ? `<p class="body">No authored swaps for this dish yet. You can cook it as written.</p>` : ""}
     <div class="actions">${btn("Back to recipe", "back", { kind: "secondary" })}</div>
@@ -516,7 +605,9 @@ function screenCook(d) {
   const derived = derive(recipe, recipeState(d));
   const applied = derived.applied.map(getSwap);
   const before = [...new Set(applied.flatMap((s) => [...(s.requires ?? []), ...(s.planAhead ? [s.planAhead] : [])]))];
+  const p = dishPhoto(recipe.id);
   return `${header("Cook")}
+  ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(recipe.title)}</h1>
     <p class="meta">${d.portions} portions · ${esc(derived.label)}${derived.minutes ? ` · about ${derived.minutes} min` : ""}</p>
@@ -567,19 +658,29 @@ function batchSummary(b) {
 
 function screenBatches(d) {
   const list = allBatches();
+  const onlySample = list.length === 1;
   return `${header("My batches", { back: true, right: "library" })}
   <div class="screen">
     <h1 class="h1" tabindex="-1">My batches</h1>
     ${flash(d)}
     <ul class="rows">${list.map((b) => {
       const { r, label } = batchSummary(b);
-      return `<li><button type="button" class="row" data-action="batch" data-args="${esc(JSON.stringify([b.id]))}">
-        <span class="row__title">${esc(r?.title ?? b.recipeTitle)}${b.sample ? ` <span class="tag">Sample</span>` : ""}</span>
-        <span class="row__sub">${esc(label)}</span>
-        <span class="row__meta">${date(b.savedAt)} · planned ${b.plannedPortions} · filled ${b.containers} ${b.containers === 1 ? "container" : "containers"}</span>
+      const p = dishPhoto(b.recipeId);
+      return `<li><button type="button" class="row${p ? " row--thumb" : ""}" data-action="batch" data-args="${esc(JSON.stringify([b.id]))}">
+        <span class="row__text">
+          <span class="row__title">${esc(r?.title ?? b.recipeTitle)}${b.sample ? ` <span class="tag">Sample</span>` : ""}</span>
+          <span class="row__sub">${esc(label)}</span>
+          <span class="row__meta">${date(b.savedAt)} · planned ${b.plannedPortions} · filled ${b.containers} ${b.containers === 1 ? "container" : "containers"}</span>
+        </span>
+        ${p ? `<span class="row__thumb">${photo({ ...p, alt: "" }, { sizes: "88px" })}</span>` : ""}
       </button></li>`;
     }).join("")}</ul>
-    ${list.length === 1 ? `<p class="note">Batches you save appear here. They stay when you restart a journey.</p>` : ""}
+    ${onlySample ? `<section class="empty">
+      <figure class="empty__media">${photo(STORY_PHOTOS.batches)}</figure>
+      <h2 class="h2">Your batches will show up here</h2>
+      <p class="body">Cook a dish, count the containers it fills, and save it. Saved batches stay when you restart a journey, so you can make them again.</p>
+      ${btn("Choose a dish", "library", { kind: "secondary" })}
+    </section>` : ""}
   </div>`;
 }
 
@@ -592,7 +693,9 @@ function screenBatch(d) {
   const from = b.madeFrom ? findBatch(b.madeFrom) : null;
   const minus = `<button type="button" class="btn btn--step" data-action="againStep" data-args="[-1]" aria-label="One fewer portion">−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="againStep" data-args="[1]" aria-label="One more portion">+</button>`;
+  const p = dishPhoto(b.recipeId);
   return `${header("Batch", { right: "" })}
+  ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(r.title)}</h1>
     <p class="meta">${b.sample ? "Sample batch · " : ""}Saved ${date(b.savedAt)}</p>
@@ -613,7 +716,41 @@ function screenBatch(d) {
   </div>`;
 }
 
-const SCREENS = { welcome: screenWelcome, library: screenLibrary, recipe: screenRecipe, compare: screenCompare, swaps: screenSwaps, cook: screenCook, pack: screenPack, batches: screenBatches, batch: screenBatch };
+function screenAbout(d) {
+  const recipe = d.recipeId ? getRecipe(d.recipeId) : null;
+  const derived = recipe ? derive(recipe, recipeState(d)) : null;
+  const pot = derived ? potNutrition(derived) : null;
+  const src = recipe?.source;
+  return `${header("About these numbers", { right: "" })}
+  <div class="screen">
+    <h1 class="h1" tabindex="-1">About these numbers</h1>
+    ${recipe ? `<p class="meta">${esc(recipe.title)} · ${esc(versionLabel(recipe, recipeState(d)))}</p>` : ""}
+    <section class="block">
+      <h2 class="h2">What the estimate covers</h2>
+      <p class="body">${pot ? esc(pot.includes) : "Each estimate covers the dish as the recipe serves it."}</p>
+    </section>
+    <section class="block">
+      <h2 class="h2">How it's worked out</h2>
+      <p class="body"><strong class="strong">Illustrative demo estimates.</strong> ${pot ? esc(pot.basis) : ""}</p>
+      <p class="body">Quantities are scaled from the original recipe, the whole pot is added up, then divided by your portions or containers. Rounding happens only for display.</p>
+    </section>
+    <section class="block">
+      <h2 class="h2">Testing</h2>
+      <p class="body">${src ? esc(src.testing) : ""} Suggested swaps haven't been cooked and checked yet either.</p>
+    </section>
+    ${src ? `<section class="block">
+      <h2 class="h2">Where this recipe comes from</h2>
+      <p class="note">${esc(src.system)}. ${esc(src.publication)}</p>
+    </section>` : ""}
+    <section class="block">
+      <h2 class="h2">Photos</h2>
+      <p class="note">${esc(PHOTO_CREDIT)}</p>
+    </section>
+    <div class="actions">${btn("Back", "back", { kind: "secondary" })}</div>
+  </div>`;
+}
+
+const SCREENS = { onboard: screenOnboard, welcome: screenOnboard, about: screenAbout, library: screenLibrary, recipe: screenRecipe, compare: screenCompare, swaps: screenSwaps, cook: screenCook, pack: screenPack, batches: screenBatches, batch: screenBatch };
 
 function rail() {
   return `<h2 class="rail__title">User journeys</h2>
@@ -696,4 +833,4 @@ history.replaceState(null, "", `#/${state.current}`);
 render();
 
 // Exposed for the verification script only; not used by the UI.
-window.__rozana = { get state() { return state; }, storageMode, EDITORIAL_RECORD };
+window.__app01 = { get state() { return state; }, storageMode, EDITORIAL_RECORD };

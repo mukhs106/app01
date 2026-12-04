@@ -147,7 +147,7 @@ h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); outline-offse
 .onboard__demo { flex: none; margin: 20px 0 24px; display: grid; gap: 16px; }
 .onboard__text .h1 { font-size: 28px; margin-bottom: 10px; }
 .onboard__copy { margin: 0 0 16px; color: var(--muted); }
-.onboard__sub { margin: 20px 0 8px; }
+.h2.onboard__sub { margin: 24px 0 0; }
 .onboard__stack { display: flex; justify-content: center; margin: 24px 0 28px; }
 .onboard__stack span { width: 96px; height: 96px; border-radius: 50%; overflow: hidden; border: 4px solid #FFFFFF; margin-left: -18px; background: var(--tint); }
 .onboard__stack span:first-child { margin-left: 0; }
@@ -156,8 +156,8 @@ h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); outline-offse
 .onboard__cta { margin-top: auto; padding-top: 20px; display: grid; }
 .onboard__cta .btn { width: 100%; }
 /* The last step's button is the one decision of the intro: taller, heavier, with a forward arrow. */
-.btn--hero { min-height: 58px; font-size: 18px; font-weight: 600; border-radius: 14px; justify-content: space-between; padding: 12px 22px; }
-.btn--hero .icon { width: 22px; height: 22px; }
+.btn.btn--hero { min-height: 58px; font-size: 18px; font-weight: 600; border-radius: 14px; justify-content: space-between; padding: 12px 22px; }
+.btn.btn--hero .icon { width: 22px; height: 22px; }
 .swap-demo { display: flex; align-items: flex-start; justify-content: center; gap: 14px; }
 .swap-demo__item { display: grid; justify-items: center; gap: 8px; font-size: 14px; font-weight: 500; text-align: center; }
 .swap-demo__circle, .swap-demo .avatar { width: 112px; height: 112px; border-radius: 50%; overflow: hidden; background: var(--tint); border: 0; font-size: 36px; }
@@ -386,7 +386,9 @@ img { max-width: 100%; }
 .swap-list--one .swap-row { border-color: var(--ink); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 0; }
 .chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--rule-strong); background: var(--paper); cursor: pointer; font-size: 14px; }
-.chip[aria-pressed="true"] { border-color: var(--ink); border-width: 2px; font-weight: 600; padding: 5px 13px; }
+/* Selected: filled, same size as unselected, so nothing around it moves. */
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.chip[aria-pressed="true"] .icon { filter: var(--icon-filter-on-ink); opacity: 1; }
 .chip__check { width: 14px; height: 14px; }
 .select { width: 100%; min-height: 48px; border: 1px solid var(--rule-strong); border-radius: 10px; padding: 0 12px; background: var(--paper); color: var(--ink); }
 .answer { margin-top: 12px; }

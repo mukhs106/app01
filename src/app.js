@@ -561,7 +561,7 @@ function bestSwap(recipe, cur) {
   if (!state.goals.length) return opportunity(recipe, cur, null);
   if (cur.applied.length || cur.versionKey) return null;
   const { singles } = swapRows(recipe, cur, focusNutrient());
-  return rankGoals(singles.filter((r) => r.status === "supported")).matches[0] ?? null;
+  return flaggedLast(rankGoals(singles.filter((r) => r.status === "supported")).matches)[0] ?? null;
 }
 /** Ingredient names across the published recipes, for the flag suggestions. */
 let ingredientNames = null;
@@ -694,7 +694,7 @@ const ONBOARDING = [
 ];
 
 /** Selectable chip: a toggle button with a check when on. */
-const chip = (label, action, arg, on) => `<button type="button" class="chip" data-action="${action}" data-args="${args([arg])}" aria-pressed="${on}">${on ? icon("check", "icon chip__check") : ""}${esc(label)}</button>`;
+const chip = (label, action, arg, on) => `<button type="button" class="chip" data-action="${action}" data-args="${args([arg])}" aria-pressed="${on}">${esc(label)}</button>`;
 const goalChips = () => GOALS.map((g) => chip(g.label, "toggleGoal", g.id, state.goals.includes(g.id))).join("");
 const flagChips = () => ALLERGEN_FAMILIES.map((f) => chip(upperFirst(f.label), "toggleFlag", f.key, state.flags.includes(f.key))).join("");
 
@@ -901,7 +901,7 @@ function screenSwaps(t) {
   <div class="screen">
     <h1 class="h1" tabindex="-1">Swaps for ${esc(lowerFirst(recipe.title))}</h1>
     <p class="meta">Now: ${esc(label)} · ${plural(e.portions, "serving")}. A row previews the change. Nothing changes until you apply it.</p>
-    ${avail.length > 2 ? `<div class="chips" role="group" aria-label="Filter swaps">${avail.map((f) => `<button type="button" class="chip" data-action="filter" data-args="${args([f.id])}" aria-pressed="${f.id === filter}">${f.id === filter ? icon("check", "icon chip__check") : ""}${esc(f.label)}</button>`).join("")}</div>` : ""}
+    ${avail.length > 2 ? `<div class="chips" role="group" aria-label="Filter swaps">${avail.map((f) => `<button type="button" class="chip" data-action="filter" data-args="${args([f.id])}" aria-pressed="${f.id === filter}">${esc(f.label)}</button>`).join("")}</div>` : ""}
 
     ${inUse.length ? `<section class="section" aria-labelledby="inuse-h"><h2 class="h2" id="inuse-h">In this version</h2>
       <ul class="swap-list">${inUse.map((u) => { const ing = u.id === "version" ? { id: null, name: u.name } : swapIngredient(recipe, { kind: "remove", id: u.id }, u.name); return `<li><button type="button" class="swap-row" data-action="preview" data-args="${args([u.id === "version" ? { kind: "version", id: "original" } : { kind: "remove", id: u.id }])}" aria-label="${esc(u.aria)}">
@@ -1248,7 +1248,7 @@ function screenProfile() {
     <section class="p-sec" aria-labelledby="flags-h">
       <h2 class="h2" id="flags-h">Ingredients to flag <span class="optional">(optional)</span></h2>
       <p class="note">Spot them at a glance. We mark every recipe and swap that lists them.</p>
-      <div class="chips chips--wrap" role="group" aria-labelledby="flags-h">${flagChips()}${state.flagTerms.map((t) => `<button type="button" class="chip" data-action="removeTerm" data-args="${args([t])}" aria-pressed="true" aria-label="Stop flagging ${esc(t)}">${icon("check", "icon chip__check")}${esc(upperFirst(t))}${icon("close", "icon chip__x")}</button>`).join("")}</div>
+      <div class="chips chips--wrap" role="group" aria-labelledby="flags-h">${flagChips()}${state.flagTerms.map((t) => `<button type="button" class="chip" data-action="removeTerm" data-args="${args([t])}" aria-pressed="true" aria-label="Stop flagging ${esc(t)}">${esc(upperFirst(t))}${icon("close", "icon chip__x")}</button>`).join("")}</div>
       <div class="term-add">
         <label class="visually-hidden" for="flag-term">Another ingredient to flag</label>
         <input id="flag-term" class="field" type="text" list="term-list" autocomplete="off" maxlength="30" placeholder="Add another, like onion" value="${esc(termDraft)}" data-input="term" ${termError ? 'aria-invalid="true" aria-describedby="term-error"' : ""}>

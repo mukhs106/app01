@@ -9,7 +9,7 @@
    "need": "A recipe-only export of the Base44 Recipe entity (fields: id, title, status, base_servings, base_ingredients, base_instructions, variations, swaps, nutrition, nutrition_per_serving, ingredients_structured), with no user, household, plan or grocery data."
   },
   {
-   "what": "Live publication status of the 14 Rozana seed recipes (rajma masala, kadhi pakora, Kerala coconut stew and others)",
+   "what": "Live publication status of the 14 Base44 prototype seed recipes (rajma masala, kadhi pakora, Kerala coconut stew and others)",
    "need": "The same Recipe export, to confirm which seeds exist as rows and whether each is published or draft."
   },
   {
@@ -47,7 +47,7 @@
     "item:basmati"
    ],
    "hash": "4d1a23d6a0f20cad",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -73,7 +73,7 @@
     "item:basmati"
    ],
    "hash": "dd3e35ec0ab467ef",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -97,7 +97,7 @@
     "item:roti"
    ],
    "hash": "f249107d273b9c36",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -120,7 +120,7 @@
     "item:basmati"
    ],
    "hash": "0ba746e32f34277c",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -147,7 +147,7 @@
     "item:roti"
    ],
    "hash": "7d0f570c7ba6e905",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -173,7 +173,7 @@
     "item:basmati"
    ],
    "hash": "f7e2a4a66d047eb4",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -198,7 +198,7 @@
     "item:pav"
    ],
    "hash": "5a7b8a0beef5ad19",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -220,7 +220,7 @@
     "item:ghee"
    ],
    "hash": "9d87d33097614c84",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -244,7 +244,7 @@
     "item:basmati"
    ],
    "hash": "ff44e03c06e19969",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/recipes.js",
@@ -261,7 +261,7 @@
     "item:sugar"
    ],
    "hash": "bfd8895f8ccb7c78",
-   "demo": "reachable in demo"
+   "demo": "public catalogue"
   },
   {
    "source": "misematch/swaps.js",
@@ -274,7 +274,7 @@
     "item:canned-tomatoes"
    ],
    "hash": "695fa7da0181758a",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -287,7 +287,7 @@
     "item:dried-chickpeas"
    ],
    "hash": "4e8192628c5d9de7",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -300,7 +300,7 @@
     "item:ground-ginger"
    ],
    "hash": "967c65194aff8ccc",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -313,7 +313,7 @@
     "item:paneer"
    ],
    "hash": "79fbdaba389fa9cc",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -326,7 +326,7 @@
     "item:tofu"
    ],
    "hash": "d33ea91402cd509f",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -339,7 +339,7 @@
     "item:spinach-frozen"
    ],
    "hash": "afb5013250a61c12",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -352,7 +352,7 @@
     "item:spinach-frozen"
    ],
    "hash": "50d6e70d03ff727d",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -365,7 +365,7 @@
     "item:kale"
    ],
    "hash": "bce03c56d5178ad6",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -378,7 +378,7 @@
     "item:fresh-tomatoes"
    ],
    "hash": "6ce6e709a56af89f",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -391,7 +391,7 @@
     "item:paneer"
    ],
    "hash": "f8bcd64260fc35d2",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -404,7 +404,7 @@
     "item:frozen-peas"
    ],
    "hash": "dcf44a60d74d020d",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -417,7 +417,7 @@
     "item:brown-basmati"
    ],
    "hash": "0fb3cb4cda6a7352",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -430,7 +430,7 @@
     "item:tofu"
    ],
    "hash": "e3783ded8164f56d",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -444,7 +444,7 @@
     "item:tofu"
    ],
    "hash": "d96b5b9ebd2e9de8",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -457,7 +457,7 @@
     "item:canned-tomatoes"
    ],
    "hash": "bdba30ea64f28dd5",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -470,7 +470,7 @@
     "item:eggs"
    ],
    "hash": "9f90a9738b7e3b7e",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -483,7 +483,7 @@
     "item:frozen-peas"
    ],
    "hash": "867ff6d27688995f",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -496,7 +496,7 @@
     "item:moong-dal"
    ],
    "hash": "19637876665d98c8",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -509,7 +509,7 @@
     "item:neutral-oil"
    ],
    "hash": "74032a669feac483",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -521,7 +521,7 @@
     "recipe:masoor-dal"
    ],
    "hash": "9678b65524712566",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -534,7 +534,7 @@
     "item:spinach-fresh"
    ],
    "hash": "563724c34e9db17e",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -547,7 +547,7 @@
     "item:brown-basmati"
    ],
    "hash": "08a278ae9b8f95fb",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -560,7 +560,7 @@
     "item:tofu"
    ],
    "hash": "6d08d2c364d498c3",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -573,7 +573,7 @@
     "item:coconut-milk"
    ],
    "hash": "5eb8fca8660a99c9",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -586,7 +586,7 @@
     "item:oat-milk"
    ],
    "hash": "30bc86524629ee66",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -599,7 +599,7 @@
     "item:neutral-oil"
    ],
    "hash": "9a239fda77c22b4c",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -612,7 +612,7 @@
     "item:sunflower-seeds"
    ],
    "hash": "fba6760416b417bf",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -624,7 +624,7 @@
     "recipe:paneer-butter-masala"
    ],
    "hash": "4a5a10a2fd4012b1",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -636,7 +636,7 @@
     "recipe:paneer-butter-masala"
    ],
    "hash": "2ebdace89bd54199",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -649,7 +649,7 @@
     "item:neutral-oil"
    ],
    "hash": "da69bac058c5fb83",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -662,7 +662,7 @@
     "item:spinach-fresh"
    ],
    "hash": "eaca135809e60299",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -675,7 +675,7 @@
     "item:canned-tomatoes"
    ],
    "hash": "aa1866b5bfa1c31f",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -688,7 +688,7 @@
     "item:neutral-oil"
    ],
    "hash": "8df1d8f6c2c83cc6",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -700,7 +700,7 @@
     "recipe:pav-bhaji"
    ],
    "hash": "b0fbda8a6585a8c0",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -713,7 +713,7 @@
     "item:neutral-oil"
    ],
    "hash": "d045e2af6281107d",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -726,7 +726,7 @@
     "item:frozen-peas"
    ],
    "hash": "20c2780ffe78b949",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -739,7 +739,7 @@
     "item:lamb-bone-in"
    ],
    "hash": "ddc01eac66bd25ce",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -752,7 +752,7 @@
     "item:oat-milk"
    ],
    "hash": "ca9b666dcb20dee7",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/swaps.js",
@@ -765,7 +765,7 @@
     "item:soy-milk"
    ],
    "hash": "ba6e4d14862aa3b8",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -783,7 +783,7 @@
     "cm-paneer"
    ],
    "hash": "58fc5d1fb5e78e29",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -801,7 +801,7 @@
     "cm-tofu"
    ],
    "hash": "2f79b4a0b70829a8",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -819,7 +819,7 @@
     "cm-spinach"
    ],
    "hash": "0b4d1180b1ebc8fb",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -837,7 +837,7 @@
     "cp-peas"
    ],
    "hash": "c847ea2cf266deba",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -855,7 +855,7 @@
     "md-more-dal"
    ],
    "hash": "86a92634a23a3d05",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -877,7 +877,7 @@
     "pbm-sunflower"
    ],
    "hash": "585bf419947c2e9b",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -901,7 +901,7 @@
     "pbm-more-protein"
    ],
    "hash": "d87015075978ca4f",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -923,7 +923,7 @@
     "pbm-no-cashew"
    ],
    "hash": "065c214f11380dfe",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -947,7 +947,7 @@
     "pbm-more-protein"
    ],
    "hash": "08160e17e0a68552",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -967,7 +967,7 @@
     "pbm-oil"
    ],
    "hash": "e2a5c404f38a64a0",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/bundles.js",
@@ -985,7 +985,7 @@
     "pv-more-peas"
    ],
    "hash": "c32dccc64091e25d",
-   "demo": "reachable in demo"
+   "demo": "offered in Explore swaps"
   },
   {
    "source": "misematch/items.js",
@@ -1626,7 +1626,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "7d5e173c1a41f326",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1637,7 +1637,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "a1e4198ff739b496",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1648,7 +1648,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "3ff844504478a9d1",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1659,7 +1659,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "9c63a23601f9eece",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1670,7 +1670,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "2d36a3e59d6de289",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1681,7 +1681,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "62d64ecfc2128b0d",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1692,7 +1692,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "bd3c4d3ac63f6f65",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1703,7 +1703,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "18b916fa976ed6f1",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1714,7 +1714,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "57c5576fdf3ef666",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1725,7 +1725,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "409a35b8f8a1edd9",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1736,7 +1736,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "8e94175c395e3c0b",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1747,7 +1747,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "be5519518cd24fba",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1758,7 +1758,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "b3c82e5437b475bb",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/recipeSeed.js",
@@ -1769,7 +1769,7 @@
    "publication": "seed; live Base44 status unverified",
    "deps": [],
    "hash": "8735861dce0398ec",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1780,7 +1780,7 @@
    "publication": "demo-only fixture",
    "deps": [],
    "hash": "e48c2b9b0db7de04",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1791,7 +1791,7 @@
    "publication": "demo-only fixture",
    "deps": [],
    "hash": "a02d4a21dea720a4",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1803,7 +1803,7 @@
     "recipe:rozana-demo:palak-paneer"
    ],
    "hash": "77222b7abcd95174",
-   "demo": "reachable in demo"
+   "demo": "retained in data; recipe not published"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1815,7 +1815,7 @@
     "recipe:rozana-demo:palak-paneer"
    ],
    "hash": "b404cc7136354181",
-   "demo": "reachable in demo"
+   "demo": "retained in data; recipe not published"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1826,7 +1826,7 @@
    "publication": "demo-only fixture",
    "deps": [],
    "hash": "754a78391fb9e9c4",
-   "demo": "reachable in demo"
+   "demo": "retained in data; not published, so not in the catalogue (opens from a saved record only)"
   },
   {
    "source": "rozana/demoRecipes.js",
@@ -1838,7 +1838,7 @@
     "recipe:rozana-demo:soft-roti"
    ],
    "hash": "e12ea099e537f229",
-   "demo": "listed as in development"
+   "demo": "retained in data as development material; not offered"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1848,7 +1848,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "de6c94d268508bb0",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1858,7 +1858,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "6d96ab7bd1ce5b9b",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1868,7 +1868,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "2cdfecdfdda7d36e",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1878,7 +1878,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "25dd2a8197f9a86e",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1888,7 +1888,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "d3c8591ee070e4e7",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1898,7 +1898,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "49abc36aae999dbe",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1908,7 +1908,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "ad006d00f0e1628e",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1918,7 +1918,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "9edf07708fc4d42d",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1928,7 +1928,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "c8492fc6a2bca87c",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1938,7 +1938,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "32f12df377597e6f",
-   "demo": "preserved; no exact ingredient match in any demo recipe"
+   "demo": "retained in data; no exact ingredient match in any recipe"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1948,7 +1948,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "55d1a813cb28fea6",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1958,7 +1958,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "984a7dc3b9eec7be",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1968,7 +1968,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "f19f978d212ae87a",
-   "demo": "preserved; no exact ingredient match in any demo recipe"
+   "demo": "retained in data; no exact ingredient match in any recipe"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1978,7 +1978,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "f9c523b12d6e0ceb",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1988,7 +1988,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "1b486b3409281e76",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -1998,7 +1998,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "2c785f73335d738b",
-   "demo": "preserved; no exact ingredient match in any demo recipe"
+   "demo": "retained in data; no exact ingredient match in any recipe"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -2008,7 +2008,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "c21f32d369ae7b16",
-   "demo": "preserved; no exact ingredient match in any demo recipe"
+   "demo": "retained in data; no exact ingredient match in any recipe"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -2018,7 +2018,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "76e279b8e26e8339",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -2028,7 +2028,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "1b860bd211a90619",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -2038,7 +2038,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "944067db36df2a2d",
-   "demo": "preserved; no exact ingredient match in any demo recipe"
+   "demo": "retained in data; no exact ingredient match in any recipe"
   },
   {
    "source": "rozana/swapLibrary.js",
@@ -2048,7 +2048,7 @@
    "publication": "general rule; ingredient role and bounds unconfirmed, ineligible",
    "deps": [],
    "hash": "e114d8538a965162",
-   "demo": "listed with blocking reason"
+   "demo": "retained in data; not offered (role, quantity and serving range unconfirmed)"
   }
  ]
 }

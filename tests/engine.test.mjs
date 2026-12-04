@@ -188,3 +188,95 @@ test("source recipe objects are never mutated by derivation", () => {
   compare(cm, S(4), { kind: "bundle", id: "cm-b-canned-paneer" });
   assert.equal(JSON.stringify(cm.raw), snap);
 });
+
+// ------------------------------------------------------------ phase 1: decide, cook, keep
+
+import { migrateBatch, saveVersion, againFrom, versionSig } from "../src/batches.js";
+import { changeSummary, differences } from "../src/engine.js";
+
+const ids = () => { let n = 0; return () => `t-${++n}`; };
+
+test("migration: an old batch with containers becomes cooked on the day it was saved; containers kept", () => {
+  const old = { id: "b-old", savedAt: "2026-11-20T10:00:00.000Z", recipeId: "chana-masala", applied: ["cm-tofu"], versionKey: null, plannedPortions: 4, containers: 3, madeFrom: null };
+  const snap = JSON.stringify(old);
+  const m = migrateBatch(old);
+  assert.equal(m.cooked, true);
+  assert.equal(m.cookedAt, "2026-11-20T10:00:00.000Z");
+  assert.equal(m.containers, 3, "kept as read-only history");
+  assert.equal(JSON.stringify(old), snap, "migration doesn't mutate");
+  const noPack = migrateBatch({ id: "b2", savedAt: "2026-11-21T10:00:00.000Z", recipeId: "chana-masala", applied: [], versionKey: null, plannedPortions: 4 });
+  assert.equal(noPack.cooked, false);
+  assert.equal(noPack.cookedAt, null);
+  const current = { ...m, cooked: false, cookedAt: null };
+  assert.deepEqual(migrateBatch(current), current, "already-migrated records pass through unchanged");
+});
+
+test("saving a version (cooked: false) then marking it cooked updates one record, no duplicate", () => {
+  const newId = ids();
+  const base = { recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], versionKey: null, newId };
+  const a = saveVersion([], { ...base, saved: {}, cooked: false, now: "2026-12-03T10:00:00.000Z" });
+  assert.equal(a.created, true);
+  assert.equal(a.batches.length, 1);
+  assert.equal(a.record.cooked, false);
+  assert.equal(a.record.cookedAt, null);
+  assert.equal(a.record.versionLabel, "With extra-firm tofu");
+  const again = saveVersion(a.batches, { ...base, saved: a.saved, cooked: false, now: "2026-12-03T10:01:00.000Z" });
+  assert.equal(again.batches.length, 1, "a repeated save updates");
+  const done = saveVersion(again.batches, { ...base, portions: 6, saved: again.saved, cooked: true, now: "2026-12-03T12:00:00.000Z" });
+  assert.equal(done.created, false);
+  assert.equal(done.batches.length, 1);
+  assert.equal(done.record.id, a.record.id);
+  assert.equal(done.record.cooked, true);
+  assert.equal(done.record.cookedAt, "2026-12-03T12:00:00.000Z");
+  assert.equal(done.record.plannedPortions, 6);
+  assert.equal(done.record.savedAt, "2026-12-03T10:00:00.000Z", "first save time kept");
+  const later = saveVersion(done.batches, { ...base, saved: done.saved, cooked: false, now: "2026-12-04T09:00:00.000Z" });
+  assert.equal(later.record.cooked, true, "saving again never un-cooks");
+  const other = saveVersion(done.batches, { ...base, applied: [], saved: done.saved, cooked: false, now: "2026-12-03T13:00:00.000Z" });
+  assert.equal(other.batches.length, 2, "a different version is a different record");
+  assert.notEqual(versionSig("chana-masala", ["cm-tofu"], null), versionSig("chana-masala", [], null));
+});
+
+test("Make it again starts a fresh record and leaves the source record unchanged", () => {
+  const newId = ids();
+  const first = saveVersion([], { recipeId: "chana-masala", portions: 4, applied: ["cm-spinach"], versionKey: null, saved: {}, cooked: true, now: "2026-11-24T12:30:00.000Z", newId });
+  const source = first.record;
+  const snap = JSON.stringify(first.batches);
+  const start = againFrom(source, 8);
+  assert.deepEqual(start.saved, {}, "the new draft has saved nothing yet");
+  assert.equal(start.sourceBatchId, source.id);
+  start.applied.push("cm-tofu");
+  assert.deepEqual(source.applied, ["cm-spinach"], "the draft's arrays are copies");
+  start.applied.pop();
+  const next = saveVersion(first.batches, { recipeId: start.recipeId, portions: start.portions, applied: start.applied, versionKey: start.versionKey, saved: start.saved, cooked: true, now: "2026-12-03T12:00:00.000Z", madeFrom: start.sourceBatchId, newId });
+  assert.equal(next.created, true);
+  assert.equal(next.batches.length, 2);
+  assert.equal(next.record.madeFrom, source.id);
+  assert.equal(next.record.plannedPortions, 8);
+  assert.equal(JSON.stringify(first.batches), snap, "the earlier record is unchanged");
+  assert.deepEqual(next.batches[0], source);
+});
+
+test("inline step amounts use the ingredient list's rounding: 480 g at 4 portions, 960 g at 8", () => {
+  const s6 = (p) => derive(cm, S(p)).steps.find((s) => s.id === "s6").cookText;
+  assert.equal(s6(4), "Add 480 g chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.");
+  assert.equal(s6(8), "Add 960 g chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.", "free-text water is left alone");
+  const tofu = (p) => derive(cm, S(p, ["cm-tofu"])).steps.find((s) => s.id === "cm-tofu-step").cookText;
+  assert.match(tofu(4), /^Pan-fry 200 g tofu/);
+  assert.match(tofu(8), /^Pan-fry 400 g tofu/);
+  assert.match(derive(cm, S(4)).steps.find((s) => s.id === "s3").cookText, /Add the onion \(2\)/, "counts keep the noun and don't guess a plural");
+  assert.equal(derive(cm, S(4)).steps.find((s) => s.id === "s6").text, "Add the chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.", "plain text unchanged for comparisons");
+  const authored = derive(getRecipe("rozana-seed:rajma-masala"), S(8));
+  assert.ok(authored.steps.every((s) => s.cookText === s.text), "free-text recipes are left as written");
+});
+
+test("suggestion summary: headline from the scaled added item, detail from the compare result", () => {
+  const c4 = compare(cm, S(4), { kind: "swap", id: "cm-tofu" });
+  const s4 = changeSummary(c4);
+  assert.equal(s4.headline, "Add 200 g extra-firm tofu to the pot", "item display name, not the source label's 'firm'");
+  assert.match(s4.detail, /^About 7 g more protein per portion · about 15 min longer · press the tofu/);
+  assert.match(changeSummary(compare(cm, S(8), { kind: "swap", id: "cm-tofu" })).headline, /400 g extra-firm tofu/);
+  assert.equal(versionLabel(cm, S(4, ["cm-tofu"])), "With extra-firm tofu");
+  const order = differences(c4).map((x) => x.kind);
+  assert.ok(order.indexOf("Before you start") < order.indexOf("New step") && order.indexOf("New step") < order.indexOf("Texture"), "listed in the order the cook meets them");
+});

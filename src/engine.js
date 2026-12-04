@@ -11,6 +11,7 @@ import {
   ITEMS, AMBIGUOUS, ALLERGEN_LABEL, SWAP_LIBRARY, DEVELOPMENT_HOLDS, DEMO_EDITORIAL,
   getRecipe, getSwap, getBundle, swapsFor, bundlesFor,
 } from "./catalogue.js";
+import { qty as fmtQty } from "./format.js";
 
 export const MIN_PORTIONS = 1;
 export const MAX_PORTIONS = 12; // the source app's setServings clamp
@@ -126,7 +127,7 @@ function deriveCatalogue(recipe, state, factor) {
       steps.splice(ins.after === "start" ? 0 : at === -1 ? steps.length : at + 1, 0, st);
     }
   }
-  steps = steps.map((s) => ({ ...s, text: render(s.template, bySlot), originalText: s.original ? render(s.original, new Map(r.ingredients.map((i) => [i.slot, { entries: [{ itemId: i.item }] }]))) : null }));
+  steps = steps.map((s) => ({ ...s, text: render(s.template, bySlot), cookText: renderAmounts(s.template, bySlot), originalText: s.original ? render(s.original, new Map(r.ingredients.map((i) => [i.slot, { entries: [{ itemId: i.item }] }]))) : null }));
 
   const minutes = r.minutes + applied.reduce((n, s) => n + (s.minutesDelta ?? 0), 0);
   return { recipe, portions: state.portions, factor, lines, steps, applied: applied.map((s) => s.id), versionKey: null, minutes, label: versionLabel(recipe, state) };
@@ -139,6 +140,31 @@ function render(text, bySlot) {
     if (l.omitted || !l.entries.length) return "(left out)";
     return l.entries.map((e) => shortLabel(e.itemId)).join(" and ");
   });
+}
+
+/**
+ * Step text for the cook view: each {slot} placeholder gets its scaled amount, rounded
+ * exactly as the ingredient list rounds it. Measured amounts read "480 g chickpeas"
+ * (a leading "the" is dropped); bare counts read "onion (2)" so no plural is guessed.
+ * A placeholder that can't be resolved shows its name without an amount. Free-text
+ * amounts in the step ("about 250 ml water") are left exactly as written.
+ */
+function renderAmounts(text, bySlot) {
+  return text.replace(/(\bthe )?\{([\w-]+)\}/gi, (whole, the, key) => {
+    const l = bySlot.get(key);
+    if (!l) return `${the ?? ""}${ITEMS[key] ? shortLabel(key) : key}`;
+    if (l.omitted || !l.entries.length) return `${the ?? ""}(left out)`;
+    const parts = l.entries.map((e) => amountPhrase(e));
+    const counted = l.entries.every((e) => isCount(e.unit));
+    return `${counted ? the ?? "" : ""}${parts.join(" and ")}`;
+  });
+}
+const isCount = (unit) => unit === "" || unit === "piece" || unit == null;
+function amountPhrase(e) {
+  const name = shortLabel(e.itemId);
+  if (e.qty == null) return name;
+  const amount = fmtQty(e.qty, e.unit);
+  return isCount(e.unit) ? `${name} (${amount})` : `${amount} ${name}`;
 }
 
 export const itemLabel = (id) => ITEMS[id]?.name ?? id;
@@ -159,7 +185,7 @@ function deriveAuthored(recipe, state, factor) {
     for (const l of lines) if (!baseNames.has(l.entries[0].label)) l.changedBy.push(version.key);
   }
   const baseSteps = r.base_instructions;
-  const steps = instr.map((text, n) => ({ id: `s${n + 1}`, text, originalText: null, changedBy: version && !baseSteps.includes(text) ? [version.key] : [], added: false }));
+  const steps = instr.map((text, n) => ({ id: `s${n + 1}`, text, cookText: text, originalText: null, changedBy: version && !baseSteps.includes(text) ? [version.key] : [], added: false }));
   return { recipe, portions: state.portions, factor, lines, steps, applied: [], versionKey: version?.key ?? null, minutes: recipe.minutes, label: versionLabel(recipe, state), authoredNutrition: version?.nutrition ?? r.nutrition };
 }
 
@@ -172,8 +198,20 @@ export function versionLabel(recipe, state) {
   if (!applied.length) return "Original";
   const bundle = bundlesFor(recipe.id).find((b) => b.swaps.length === applied.length && b.swaps.every((id) => state.applied.includes(id)));
   if (bundle) return bundle.label;
-  return applied.map((s, i) => (i ? lower(s.label) : s.label)).join(", ");
+  // A rule that only adds ingredients reads as the state it leaves the dish in, named
+  // from the catalogue item ("With extra-firm tofu"), not as the instruction in its
+  // source label ("Add firm tofu"). See docs/EDITORIAL-NOTES.md.
+  const parts = []; const withItems = [];
+  for (const s of applied) {
+    if (isAddOnly(s)) withItems.push(...s.add.map((a) => displayName(a.item)));
+    else parts.push(s.label);
+  }
+  if (withItems.length) parts.push(`with ${withItems.join(" and ")}`);
+  return parts.map((p, i) => (i ? lower(p) : p.charAt(0).toUpperCase() + p.slice(1))).join(", ");
 }
+const isAddOnly = (s) => (s.add ?? []).length > 0 && !s.replace && !s.omit && !(s.adjust ?? []).length && !Object.keys(s.steps ?? {}).length;
+/** Catalogue display name in running text: "Extra-firm tofu" → "extra-firm tofu", "Eggs, large" → "eggs". */
+export const displayName = (id) => (ITEMS[id] ? lower(ITEMS[id].name.split(",")[0]) : id);
 const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
 
 // ------------------------------------------------------------ nutrition
@@ -404,17 +442,82 @@ export function leadSuggestion(recipe, state) {
   return { option: { kind: "swap", id: top.s.id }, label: top.s.label, outcome: outcomeText(top.c), reason: top.s.summary, compare: top.c, editorial: top.s.id === lead?.swap ? lead.why : null };
 }
 
-function outcomeText(c) {
+function outcomeText(c, min = 1) {
   const parts = [];
   for (const n of ["protein", "fiber"]) {
     const a = c.perA[n].mid; const b = c.perB[n].mid;
     if (a == null || b == null) continue;
     const d = b - a;
-    if (Math.abs(d) >= 1) parts.push(`about ${Math.round(Math.abs(d))} g ${d > 0 ? "more" : "less"} ${n}`);
+    if (Math.abs(d) >= min) parts.push(`about ${Math.round(Math.abs(d))} g ${d > 0 ? "more" : "less"} ${n}`);
   }
   if (!parts.length) return null;
   const s = parts.join(" and ") + " per portion";
   return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/**
+ * Benefit and cost of a comparison in two short lines, built only from the compare
+ * result: what goes into the pot (scaled to this batch, named from the catalogue),
+ * then the per-portion change, the extra time and any new preparation.
+ * @returns {{ headline: string, detail: string|null }}
+ */
+export function changeSummary(c) {
+  const name = (e) => (e.itemId ? displayName(e.itemId) : lower(e.label));
+  const amount = (l) => l.entries.map((e) => `${fmtQty(e.qty, e.unit)} ${name(e)}`).join(" and ");
+  const where = (l) => (l.group === "serve" ? "to serve" : "to the pot");
+  const added = c.rows.filter((r) => !r.before && r.after?.entries.length);
+  const removed = c.rows.filter((r) => r.before?.entries.length && (!r.after || !r.after.entries.length));
+  const changed = c.rows.filter((r) => r.before?.entries.length && r.after?.entries.length);
+  const phrases = [];
+  // Authored versions have no shared slots: one out and one in reads as a replacement.
+  if (added.length === 1 && removed.length === 1 && !changed.length) phrases.push(`Use ${amount(added[0].after)} instead of ${amount(removed[0].before)}`);
+  else {
+    for (const r of changed) {
+      const same = r.before.entries.map(name).join() === r.after.entries.map(name).join();
+      phrases.push(same ? `Use ${amount(r.after)} instead of ${r.before.entries.map((e) => fmtQty(e.qty, e.unit)).join(" and ")}` : `Use ${amount(r.after)} instead of ${amount(r.before)}`);
+    }
+    for (const r of added) phrases.push(`Add ${amount(r.after)} ${where(r.after)}`);
+    for (const r of removed) phrases.push(`Leave out the ${r.before.entries.map(name).join(" and ")}`);
+  }
+  const shown = phrases.length > 2 ? [...phrases.slice(0, 2), `${phrases.length - 2} more ingredient ${phrases.length - 2 === 1 ? "change" : "changes"}`] : phrases;
+  const headline = shown.length ? shown.map((p, i) => (i ? lower(p) : p)).join("; ") : "Same ingredients, different method";
+
+  const bits = [];
+  // Changes under 2 g a portion sit inside the estimate's own range, so they aren't headlined.
+  const outcome = outcomeText(c, 2);
+  if (outcome) bits.push(outcome);
+  const dm = (c.after.minutes ?? 0) - (c.before.minutes ?? 0);
+  if (c.after.minutes != null && c.before.minutes != null && dm !== 0) bits.push(`about ${Math.abs(dm)} min ${dm > 0 ? "longer" : "shorter"}`);
+  for (const s of c.newSwaps) {
+    if (s.planAhead) bits.push(lower(s.planAhead.replace(/\.$/, "")));
+    for (const r of s.requires ?? []) bits.push(lower(r.replace(/\.$/, "")));
+  }
+  const detail = bits.length ? bits.map((b, i) => (i ? b : b.charAt(0).toUpperCase() + b.slice(1))).join(" · ") : null;
+  return { headline, detail };
+}
+
+/**
+ * Everything the cook will do differently, merged into one list in the order they'll
+ * meet it: the day before, before starting, prep, the method steps in cooking order,
+ * adjustments, then what they'll notice when eating. Built from the compare result.
+ */
+export function differences(c) {
+  const out = [];
+  const multi = c.newSwaps.length > 1;
+  const who = (s) => (multi ? s.label : null);
+  for (const s of c.newSwaps) if (s.planAhead) out.push({ kind: "Day before", text: s.planAhead, who: who(s) });
+  for (const s of c.newSwaps) for (const r of s.requires ?? []) out.push({ kind: "Before you start", text: r, who: who(s) });
+  for (const s of c.newSwaps) if (s.effects?.cooking) out.push({ kind: "Prep and cooking", text: s.effects.cooking, who: who(s) });
+  const order = c.after.steps.map((x) => x.id);
+  // Authored versions rewrite the whole method, so their steps don't pair up by position:
+  // no "Was" text for them.
+  for (const st of c.steps) out.push({ kind: st.previous ? "Changed step" : "New step", text: st.cookText ?? st.text, was: st.previous && c.before.recipe.model === "catalogue" ? c.before.steps.find((x) => x.id === st.id)?.cookText ?? st.previous : null, at: order.indexOf(st.id) });
+  for (const st of c.droppedSteps) out.push({ kind: "Removed step", text: st.cookText ?? st.text });
+  for (const s of c.newSwaps) for (const b of s.balance ?? []) out.push({ kind: "Adjust", text: `${b.change}. ${b.why}`, who: who(s) });
+  const EAT = [["texture", "Texture"], ["aroma", "Taste"], ["richness", "Richness"], ["acidity", "Acidity"]];
+  for (const [k, label] of EAT) for (const s of c.newSwaps) if (s.effects?.[k]) out.push({ kind: label, text: s.effects[k], who: who(s) });
+  for (const s of c.newSwaps) if (s.effects?.unchanged) out.push({ kind: "Stays the same", text: s.effects.unchanged, who: who(s) });
+  return out;
 }
 
 // ------------------------------------------------------------ the "All swaps" list

@@ -38,3 +38,27 @@ export function photo(p, { cls = "", sizes = "(max-width: 420px) 100vw, 392px", 
 }
 
 export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
+
+// ------------------------------------------------------------ ingredient images
+// One place for ingredient pictures. Swap rows show a 44px circle: a local photo
+// when one is listed here, otherwise a monochrome placeholder with the ingredient's
+// initial. Only local files belong in this map. The Base44 prototype's remote image
+// URLs (sources/rozana/ingredientImages.js) are never loaded.
+
+/** Local ingredient photos, keyed by item ID from sources/misematch/items.js. None recorded yet. */
+export const INGREDIENT_PHOTOS = {
+  // "tofu": { file: "tofu-01", ext: "jpg" },
+};
+
+/**
+ * 44px circle for an ingredient: a local photo if one exists, else its initial.
+ * Always decorative: the row's text names the ingredient.
+ * @param {string|null} itemId
+ * @param {string} name readable name, used for the initial
+ */
+export function ingredientAvatar(itemId, name) {
+  const p = itemId ? INGREDIENT_PHOTOS[itemId] : null;
+  if (p) return `<span class="avatar" aria-hidden="true">${photo({ ...p, alt: "" }, { sizes: "44px" })}</span>`;
+  const initial = String(name ?? "").trim().charAt(0).toUpperCase() || "·";
+  return `<span class="avatar avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
+}

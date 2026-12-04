@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getRecipe, RECIPE_LIST, SWAPS, BUNDLES, SWAP_LIBRARY, ITEMS } from "../src/catalogue.js";
 import {
   derive, potNutrition, perShare, compare, checkTarget, leadSuggestion, allOptions, matchTerm,
-  parseCount, disclosureDiff, versionLabel,
+  parseCount, disclosureDiff, versionLabel, flaggedIn, ALLERGEN_FAMILIES,
 } from "../src/engine.js";
 
 const cm = getRecipe("chana-masala");
@@ -386,4 +386,16 @@ test("version 1 records split: saved-not-cooked moves to Saved, cooked stays in 
   assert.equal(JSON.stringify(v1), snap, "never mutates");
   const again = splitRecords({ batches, saved });
   assert.equal(again.saved.length, 1, "already-split data passes through");
+});
+
+test("flagged families come only from the engine's tags; a change can add one; nothing flagged without flags", () => {
+  assert.deepEqual(ALLERGEN_FAMILIES.map((f) => f.key), ["dairy", "egg", "gluten", "peanut", "tree-nut", "soy", "sesame", "mustard", "coconut"]);
+  const base = derive(cm, S(4));
+  const tofu = derive(cm, S(4, ["cm-tofu"]));
+  assert.deepEqual(flaggedIn(base, []), []);
+  assert.deepEqual(flaggedIn(base, ["soy"]), [], "original chana masala lists no soy");
+  assert.deepEqual(flaggedIn(tofu, ["soy", "peanut"]).map((h) => [h.key, h.via]), [["soy", ["tofu"]]]);
+  const pbm = derive(getRecipe("paneer-butter-masala"), S(4));
+  assert.ok(flaggedIn(pbm, ["dairy"])[0].via.length > 0);
+  assert.equal(JSON.stringify(derive(cm, S(4))), JSON.stringify(base), "flag lookup never changes the recipe");
 });

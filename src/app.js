@@ -1,9 +1,10 @@
 import { RECIPE_LIST, ITEMS, getRecipe, getSwap, EDITORIAL_RECORD } from "./catalogue.js";
 import {
   derive, potNutrition, perShare, compare, checkTarget, leadSuggestion, allOptions, disclosures,
-  parseCount, MAX_PORTIONS, MAX_CONTAINERS, versionLabel,
+  parseCount, MAX_PORTIONS, versionLabel, changeSummary, differences,
 } from "./engine.js";
-import { qty, nutrient, NUTRIENT_LABEL, shareText, esc, date } from "./format.js";
+import { migrateBatch, saveVersion, againFrom } from "./batches.js";
+import { qty, nutrient, NUTRIENT_LABEL, esc, date } from "./format.js";
 import { load, save, storageMode } from "./store.js";
 import { photo, dishPhoto, STORY_PHOTOS, PHOTO_CREDIT } from "./images.js";
 
@@ -13,7 +14,7 @@ const JOURNEYS = [
   { id: "start", label: "Get started", seed: () => ({ screen: "onboard", onboardStep: 0 }) },
   { id: "plan", label: "Plan a few lunches", seed: () => ({ screen: "library" }) },
   { id: "adjust", label: "Adjust a recipe", seed: () => ({ screen: "recipe", recipeId: "chana-masala", portions: 4, applied: [] }) },
-  { id: "cook", label: "Cook and pack", seed: () => ({ screen: "cook", recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], suggestion: { "chana-masala": "applied" } }) },
+  { id: "cook", label: "Cook it", seed: () => ({ screen: "cook", recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], suggestion: { "chana-masala": "applied" } }) },
   { id: "again", label: "Make it again", seed: () => ({ screen: "batches" }) },
 ];
 
@@ -25,7 +26,9 @@ const SAMPLE_BATCH = {
   applied: ["cm-spinach"],
   versionKey: null,
   plannedPortions: 4,
-  containers: 4,
+  containers: 4, // history from before packing was parked; shown read-only
+  cooked: true,
+  cookedAt: "2026-11-24T12:30:00.000Z",
   madeFrom: null,
 };
 
@@ -33,7 +36,7 @@ function blankDraft() {
   return {
     screen: "onboard", onboardStep: 0, aboutFrom: null, recipeId: null, portions: null, portionsInput: null, portionsError: null,
     applied: [], versionKey: null, from: "library", batchId: null, compare: null, undo: null,
-    suggestion: {}, pack: null, sourceBatchId: null, againInput: null, againError: null, flash: null,
+    suggestion: {}, saved: {}, saveNote: null, cookStep: null, cookJumped: false, sourceBatchId: null, againInput: null, againError: null, flash: null,
   };
 }
 const seedDraft = (id) => ({ ...blankDraft(), ...JOURNEYS.find((j) => j.id === id).seed() });
@@ -44,7 +47,7 @@ let state = (() => {
   const loaded = load();
   const base = { v: 1, current: "start", drafts: {}, batches: [], events: [] };
   if (!loaded || loaded.v !== 1) return base;
-  return { ...base, ...loaded, drafts: loaded.drafts ?? {}, batches: loaded.batches ?? [], events: loaded.events ?? [] };
+  return { ...base, ...loaded, drafts: loaded.drafts ?? {}, batches: (loaded.batches ?? []).map(migrateBatch), events: loaded.events ?? [] };
 })();
 const fromHash = location.hash.replace(/^#\/?/, "");
 if (JOURNEYS.some((j) => j.id === fromHash)) state.current = fromHash;
@@ -66,7 +69,7 @@ function logEvent(type, data = {}) {
   if (state.events.length > 300) state.events.splice(0, state.events.length - 300);
 }
 function go(screen, patch = {}) {
-  Object.assign(draft(), { flash: null }, patch, { screen });
+  Object.assign(draft(), { flash: null, saveNote: null }, patch, { screen });
   screenChanged = true;
 }
 const recipeState = (d) => ({ portions: d.portions, applied: d.applied ?? [], versionKey: d.versionKey ?? null });
@@ -106,12 +109,12 @@ const actions = {
   batches() { go("batches"); },
   open(id) {
     const r = getRecipe(id);
-    go("recipe", { recipeId: id, portions: r.servings, portionsInput: null, portionsError: null, applied: [], versionKey: null, from: "library", undo: null, sourceBatchId: null, pack: null });
+    go("recipe", { recipeId: id, portions: r.servings, portionsInput: null, portionsError: null, applied: [], versionKey: null, from: "library", undo: null, sourceBatchId: null, saved: {}, cookStep: null, cookJumped: false });
   },
   back() {
     const d = draft();
     if (d.screen === "about") { go(d.aboutFrom ?? "recipe", { aboutFrom: null }); return; }
-    const map = { library: "onboard", recipe: d.from === "batch" ? "batch" : "library", compare: "recipe", swaps: "recipe", cook: "recipe", pack: "cook", batch: "batches", batches: "library" };
+    const map = { library: "onboard", recipe: d.from === "batch" ? "batch" : "library", compare: "recipe", swaps: "recipe", cook: "recipe", batch: "batches", batches: "library" };
     if (d.screen === "compare" && d.compare) actions.keep(true);
     else go(map[d.screen] ?? "library");
   },
@@ -175,52 +178,54 @@ const actions = {
     go("recipe", { flash: `Now using: ${versionLabel(recipe, recipeState(d))}.` });
   },
   swaps() { go("swaps"); },
+  jump(id) {
+    focusAfter = `#${id}`;
+    scrollTarget = `#${id}`;
+  },
   cook() {
     const d = draft();
     const recipe = getRecipe(d.recipeId);
     if (checkTarget(recipe, recipeState(d)).status === "blocked") { d.flash = "This version can't be cooked at this number of portions."; return; }
-    if (!d.pack || d.pack.savedBatchId) d.pack = null;
-    go("cook");
-  },
-  pack() {
-    const d = draft();
-    if (!d.pack || d.pack.savedBatchId) d.pack = { id: uid(), containers: "", savedBatchId: null };
-    go("pack");
-  },
-  containers(delta) {
-    const d = draft();
-    const cur = parseCount(d.pack.containers, { max: MAX_CONTAINERS, noun: "containers" });
-    const base = cur.ok ? cur.value : d.portions;
-    d.pack.containers = String(Math.min(MAX_CONTAINERS, Math.max(1, base + Number(delta))));
-    focusAfter = "#containers";
-  },
-  saveBatch() {
-    const d = draft();
-    if (saving || !d.pack || d.pack.savedBatchId) return; // repeated taps do nothing
-    const n = parseCount(d.pack.containers, { max: MAX_CONTAINERS, noun: "containers" });
-    if (!n.ok) { d.pack.error = n.error; focusAfter = "#containers"; return; }
-    saving = true;
-    const recipe = getRecipe(d.recipeId);
-    if (!state.batches.some((b) => b.id === d.pack.id)) {
-      state.batches.push({
-        id: d.pack.id, savedAt: new Date().toISOString(), recipeId: d.recipeId, recipeTitle: recipe.title,
-        versionLabel: versionLabel(recipe, recipeState(d)), applied: [...d.applied], versionKey: d.versionKey,
-        plannedPortions: d.portions, containers: n.value, madeFrom: d.sourceBatchId ?? null,
-      });
+    // Starting while the suggestion card is still up isn't a decline: it's logged apart.
+    if (d.screen === "recipe" && d.suggestion[d.recipeId] == null) {
+      const lead = leadSuggestion(recipe, recipeState(d));
+      if (lead) logEvent("suggestion_ignored", { recipe: d.recipeId, option: lead.option, portions: d.portions });
     }
-    d.pack.savedBatchId = d.pack.id;
-    logEvent("batch_saved", { recipe: d.recipeId, planned: d.portions, containers: n.value, applied: d.applied, versionKey: d.versionKey });
-    const where = persist();
-    saving = false;
-    d.flash = where === "memory" ? "Saved for this tab only. This browser isn't allowing storage, so the batch will be gone when the tab closes." : "Batch saved to My batches.";
-    focusAfter = "#pack-status";
+    go("cook", { cookJumped: false });
+  },
+  cookStep(id) {
+    const d = draft();
+    d.cookStep = id;
+    focusAfter = `[data-step="${id}"]`;
+  },
+  cookIngredients() {
+    const d = draft();
+    d.cookJumped = true;
+    scrollTarget = "#cook-ing-h";
+    focusAfter = "#cook-ing-h";
+  },
+  cookReturn() {
+    const d = draft();
+    d.cookJumped = false;
+    const sel = d.cookStep ? `[data-step="${d.cookStep}"]` : "#cook-method-h";
+    scrollTarget = sel; scrollCenter = !!d.cookStep;
+    focusAfter = sel;
+  },
+  saveVersion() { storeVersion(false); },
+  doneCooking() {
+    if (!storeVersion(true)) return;
+    const d = draft();
+    const recipe = getRecipe(d.recipeId);
+    const where = storageMode();
+    d.cookStep = null; d.cookJumped = false;
+    go("batches", { flash: `${where === "memory" ? "Saved for this tab only. " : ""}Cooked today: ${recipe.title}, ${versionLabel(recipe, recipeState(d)).replace(/^./, (c) => c.toLowerCase())}, ${d.portions} portions.` });
   },
   batch(id) { go("batch", { batchId: id, againInput: null, againError: null }); },
   reopen() {
     const d = draft();
     const b = findBatch(d.batchId);
     if (!b) return;
-    go("recipe", { recipeId: b.recipeId, portions: b.plannedPortions, portionsInput: null, portionsError: null, applied: [...b.applied], versionKey: b.versionKey, from: "batch", undo: null, sourceBatchId: b.id, pack: null, suggestion: { ...d.suggestion, [b.recipeId]: "reopened" } });
+    go("recipe", { ...againFrom(b, b.plannedPortions), portionsInput: null, portionsError: null, from: "batch", undo: null, cookStep: null, cookJumped: false, suggestion: { ...d.suggestion, [b.recipeId]: "reopened" } });
   },
   againStep(delta) {
     const d = draft();
@@ -240,18 +245,43 @@ const actions = {
     const check = checkTarget(recipe, target);
     if (check.status === "blocked") { d.againError = check.reasons.join(" "); focusAfter = "#again-portions"; return; }
     logEvent("make_again", { from: b.id, portions: p.value });
-    go("recipe", { recipeId: b.recipeId, ...target, portionsInput: null, portionsError: null, from: "batch", undo: null, sourceBatchId: b.id, pack: null,
+    go("recipe", { ...againFrom(b, p.value), portionsInput: null, portionsError: null, from: "batch", undo: null, cookStep: null, cookJumped: false,
       suggestion: { ...d.suggestion, [b.recipeId]: "reopened" },
-      flash: `New batch of ${p.value} portions from your ${date(b.savedAt)} batch. That batch stays as it was.` });
+      flash: `New batch of ${p.value} portions from your ${b.cooked ? `${date(b.cookedAt ?? b.savedAt)} batch` : "saved version"}. That one stays as it was.` });
   },
 };
 let flashRail = null;
 let focusAfter = null;
+let scrollTarget = null;
+let scrollCenter = false;
+
+/** Save or update this draft's record for the current version. Repeated taps never duplicate. */
+function storeVersion(cooked) {
+  const d = draft();
+  if (saving) return false;
+  const recipe = getRecipe(d.recipeId);
+  if (checkTarget(recipe, recipeState(d)).status === "blocked") { d.flash = "This version can't be saved at this number of portions."; return false; }
+  saving = true;
+  const res = saveVersion(state.batches, {
+    saved: d.saved ?? {}, recipeId: d.recipeId, portions: d.portions, applied: d.applied ?? [], versionKey: d.versionKey ?? null,
+    cooked, now: new Date().toISOString(), madeFrom: d.sourceBatchId ?? null, newId: uid,
+  });
+  state.batches = res.batches;
+  d.saved = res.saved;
+  logEvent(cooked ? "version_cooked" : "version_saved", { recipe: d.recipeId, planned: d.portions, applied: d.applied, versionKey: d.versionKey, created: res.created });
+  const where = persist();
+  saving = false;
+  const tabOnly = where === "memory" ? " This browser isn't allowing storage, so it will be gone when the tab closes." : "";
+  d.saveNote = (res.created ? "Saved to My batches." : `Already in My batches. Updated to ${d.portions} portions.`) + tabOnly;
+  focusAfter = "#save-status";
+  return true;
+}
 
 function setPortions(raw) {
   const d = draft();
   const recipe = getRecipe(d.recipeId);
   d.portionsInput = raw;
+  d.saveNote = null;
   const p = parseCount(raw, { noun: "portions" });
   if (!p.ok) { d.portionsError = p.error; return; }
   const check = checkTarget(recipe, { ...recipeState(d), portions: p.value });
@@ -356,8 +386,8 @@ const ONBOARDING = [
   },
   {
     img: STORY_PHOTOS.pack,
-    title: "Pack it, then see what each one holds",
-    body: "Count the containers you actually filled. The estimate per container updates, and the pot stays the same.",
+    title: "Cook it, then keep the version you liked",
+    body: "The method shows each amount for your batch and remembers your place. When you're done, the version is saved for next time.",
   },
   {
     img: STORY_PHOTOS.choose,
@@ -430,7 +460,7 @@ function screenLibrary(d) {
     ${featuredRow(hero)}
     <ul class="rows">${rest.map((r) => recipeRow(r)).join("")}</ul>
     <h2 class="h2 section-gap">More recipes</h2>
-    <p class="note">These can be scaled and packed. No swaps are written for them yet.</p>
+    <p class="note">These can be scaled and cooked. No swaps are written for them yet.</p>
     <ul class="rows">${more.map((r) => recipeRow(r)).join("")}</ul>
   </div>`;
 }
@@ -441,6 +471,27 @@ function scopeShort(derived) {
   const serve = derived.lines.filter((l) => l.group === "serve" && !l.omitted && l.entries.length)
     .flatMap((l) => l.entries.map((e) => (e.itemId ? getItemName(e.itemId) : e.label).toLowerCase()));
   return serve.length ? `with ${serve.join(" and ")}` : "dish only";
+}
+
+/** Current state of the recipe: "With extra-firm tofu · 4 portions · about 60 min". */
+function stateLine(recipe, derived) {
+  return [derived.label, `${derived.portions} ${derived.portions === 1 ? "portion" : "portions"}`, derived.minutes ? `about ${derived.minutes} min` : null].filter(Boolean).join(" · ");
+}
+
+/** "including basmati rice", or "dish only" when the estimate covers just the dish. */
+function including(derived) {
+  const s = scopeShort(derived);
+  return s.startsWith("with ") ? `including ${s.slice(5)}` : s;
+}
+
+/** "about 16 g protein · 12 g fiber · 570 kcal", skipping anything unavailable. */
+function estimatePhrase(per) {
+  const c = compactPer(per);
+  return c.startsWith("About ") ? `about ${c.slice(6)}` : lowerFirst(c);
+}
+
+function saveStatus(d) {
+  return d.saveNote ? `<p class="flash" id="save-status" tabindex="-1" role="status">${esc(d.saveNote)}</p>` : "";
 }
 
 function screenRecipe(d) {
@@ -455,44 +506,55 @@ function screenRecipe(d) {
     shownLogged.add(`${state.current}:${d.recipeId}:${d.portions}`);
     logEvent("suggestion_shown", { recipe: d.recipeId, option: lead.option, portions: d.portions });
   }
-  const label = versionLabel(recipe, rs);
+  const summary = lead ? changeSummary(lead.compare) : null;
+  const label = derived.label;
   const isOriginal = label === "Original";
   const p = dishPhoto(recipe.id);
   const minus = `<button type="button" class="btn btn--step" data-action="step" data-args="[-1]" aria-label="One fewer portion" ${d.portions <= 1 ? "disabled" : ""}>−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="step" data-args="[1]" aria-label="One more portion" ${d.portions >= MAX_PORTIONS ? "disabled" : ""}>+</button>`;
-  const scaleHint = d.portions !== recipe.servings ? `Quantities × ${fmtFactor(derived.factor)} of the original ${recipe.servings}. ` : "";
+  const scaleHint = `Original recipe makes ${recipe.servings}${d.portions !== recipe.servings ? ` · quantities × ${fmtFactor(derived.factor)}` : ""}.`;
+  const blocked = status.status === "blocked";
   return `${header(d.from === "batch" ? "From a saved batch" : "Recipe")}
   ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(recipe.title)}</h1>
     <p class="sub">${esc(recipe.subtitle)}</p>
-    <p class="meta">Original recipe makes ${recipe.servings} portions${recipe.minutes ? ` · about ${derived.minutes} min` : ""}</p>
+    <p class="meta state-line" id="state-line">${esc(stateLine(recipe, derived))}</p>
     ${flash(d)}
     ${stepper({ id: "portions", label: "Portions to cook", value: d.portions, input: d.portionsInput, error: d.portionsError, minus, plus,
-      hint: `${scaleHint}<span class="per-line">${esc(compactPer(per))} per portion, ${esc(scopeShort(derived))}.</span>${aboutLink("How this is estimated")}` })}
+      hint: `${esc(scaleHint)}<span class="per-line">Per portion, ${esc(including(derived))} · illustrative estimate: ${esc(estimatePhrase(per))}</span>${aboutLink("How this is estimated")}` })}
+    <div class="entry">
+      ${btn("Start cooking", "cook", { kind: "primary", id: "start-cooking", attrs: blocked ? "disabled" : "" })}
+      <div class="jumps" role="group" aria-label="Jump to">
+        ${btn("Ingredients", "jump", { kind: "link", args: ["ing-h"] })}
+        ${btn("Method", "jump", { kind: "link", args: ["method-h"] })}
+      </div>
+    </div>
     ${lead ? `<section class="suggest" aria-labelledby="suggest-h">
         <p class="eyebrow">${icon("swap")}One option for this batch</p>
-        <h2 class="h2" id="suggest-h">${esc(lead.label)}</h2>
-        ${lead.outcome ? `<p class="outcome">${esc(lead.outcome)}</p>` : ""}
-        <p class="body">${esc(lead.reason)}</p>
+        <h2 class="h2" id="suggest-h">${esc(summary.headline)}</h2>
+        ${summary.detail ? `<p class="outcome">${esc(summary.detail)}</p>` : ""}
+        <p class="note">${recipe.model === "catalogue" ? "Suggested change. Not kitchen-tested yet." : "Authored version of this dish. Not kitchen-tested yet."}</p>
         <div class="actions actions--row">${btn("Compare versions", "compare", { kind: "primary", args: [lead.option.kind, lead.option.id] })}${btn("Not now", "dismiss", { kind: "quiet" })}</div>
       </section>` : ""}
     <div class="version">
       <h2 class="h2" id="version-heading" tabindex="-1">Version: ${esc(label)}</h2>
-      ${!isOriginal ? `<p class="note">${recipe.model === "catalogue" ? "Suggested changes. Not kitchen-tested yet." : "Authored version of this dish. Not kitchen-tested yet."}</p>` : ""}
+      <p class="note">${isOriginal ? "As written. Not kitchen-tested yet." : recipe.model === "catalogue" ? "Suggested changes. Not kitchen-tested yet." : "Authored version of this dish. Not kitchen-tested yet."}</p>
       ${status.status === "untested" ? `<p class="warn">Untested combination: ${esc(status.untested.join("; "))}. These rules weren't written to be used together.</p>` : ""}
+      ${saveStatus(d)}
       <div class="actions actions--row">
         ${d.undo ? `<button type="button" class="btn btn--secondary btn--with-icon" data-action="undo" data-args="[]">${icon("undo")}<span>Undo (back to ${esc(d.undo.label)})</span></button>` : ""}
+        ${btn("Save this version", "saveVersion", { kind: "secondary", attrs: blocked ? "disabled" : "" })}
         ${btn("All swaps", "swaps", { kind: "quiet", id: "all-swaps" })}
       </div>
     </div>
     ${disclosureBlock(derived)}
     <section class="block" aria-labelledby="ing-h">
-      <h2 class="h2" id="ing-h">Ingredients for ${d.portions} portions</h2>
+      <h2 class="h2 jump-target" id="ing-h" tabindex="-1">Ingredients for ${d.portions} portions</h2>
       ${ingredientList(derived)}
     </section>
     <section class="block" aria-labelledby="method-h">
-      <h2 class="h2" id="method-h">Method</h2>
+      <h2 class="h2 jump-target" id="method-h" tabindex="-1">Method</h2>
       ${method(derived)}
     </section>
     <details class="block details">
@@ -500,7 +562,6 @@ function screenRecipe(d) {
       <dl class="kvs">${estimateRows(per, ["protein", "fiber", "kcal", "carbs", "fat"])}</dl>
       ${estimateFootnote(pot)}
     </details>
-    <div class="actions">${btn("Cook this batch", "cook", { kind: "primary", attrs: status.status === "blocked" ? "disabled" : "" })}</div>
   </div>`;
 }
 const shownLogged = new Set();
@@ -511,20 +572,17 @@ function lineText(l) {
   return l.entries.map((e) => `${qty(e.qty, e.unit)} ${e.itemId ? getItemName(e.itemId).toLowerCase() : e.label.toLowerCase()}`).join(" + ");
 }
 
+function ingName(r) {
+  const e = r.after?.entries[0] ?? r.before?.entries[0];
+  return e ? (e.itemId ? getItemName(e.itemId) : e.label) : r.slot;
+}
+
 function screenCompare(d) {
   const recipe = getRecipe(d.recipeId);
   const c = compare(recipe, recipeState(d), d.compare);
   const nameA = versionLabel(recipe, recipeState(d));
   const nameB = versionLabel(recipe, c.target);
-  const effects = [];
-  for (const s of c.newSwaps) {
-    for (const [k, v] of Object.entries(s.effects ?? {})) effects.push({ k, v, who: s.label });
-    for (const r of s.requires ?? []) effects.push({ k: "requires", v: r, who: s.label });
-    for (const b of s.balance ?? []) effects.push({ k: "balance", v: `${b.change}. ${b.why}`, who: s.label });
-    if (s.planAhead) effects.push({ k: "plan ahead", v: s.planAhead, who: s.label });
-  }
-  const K = { texture: "Texture", richness: "Richness", aroma: "Taste", acidity: "Acidity", cooking: "Prep and cooking", quantity: "Quantity", unchanged: "Unchanged", requires: "Before you start", balance: "Adjustment", "plan ahead": "Plan ahead" };
-  const multi = c.newSwaps.length > 1;
+  const diffs = differences(c);
   const disc = c.disclosure;
   const discItems = [
     ...disc.introduced.map((x) => `Adds ${x.family} (${x.via.join(", ")}).`),
@@ -533,34 +591,47 @@ function screenCompare(d) {
     ...disc.unknown.map((x) => `Allergen information for ${x} is unavailable. Check the label.`),
   ];
   const blocked = c.check.status === "blocked";
+  const colA = nameA === "Original" ? "Original" : "Current";
+  const colB = c.option.kind === "remove" ? "Without it" : "Proposed";
+  const head = (caption) => `<caption class="visually-hidden">${esc(caption)}</caption><thead><tr><th scope="col"><span class="visually-hidden">Item</span></th><th scope="col">${esc(colA)}</th><th scope="col">${esc(colB)}</th></tr></thead>`;
+  const nSteps = c.steps.length;
+  const stepsText = `${nSteps} new or changed ${nSteps === 1 ? "step" : "steps"}${c.droppedSteps.length ? `, ${c.droppedSteps.length} removed` : ""}`;
   return `<div class="appbar"><span></span><span class="appbar__title">Compare versions</span><button type="button" class="btn btn--icon" data-action="back" aria-label="Close comparison, keep current recipe">${icon("close")}</button></div>
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(nameB)}</h1>
-    <p class="meta">${esc(recipe.title)} · whole pot for ${d.portions} portions</p>
+    <p class="meta">${esc(recipe.title)} · ${d.portions} portions · compared with ${esc(nameA === "Original" ? "the original" : "your current version")}</p>
     ${flash(d)}
     ${blocked ? `<div class="warn" role="alert"><strong class="strong">Can't use this for this batch.</strong><ul class="plain">${c.check.reasons.map((r) => `<li>${esc(r)}</li>`).join("")}</ul></div>` : ""}
     ${c.check.status === "untested" ? `<p class="warn"><strong class="strong">Untested combination.</strong> ${esc(c.check.untested.join("; "))} weren't written to be used together. You can still try it; it will stay labelled untested.</p>` : ""}
     ${c.bundle ? `<p class="body">${esc(c.bundle.notes)}</p>` : ""}
-    <table class="cmp">
-      <caption class="visually-hidden">Current recipe compared with ${esc(nameB)}</caption>
-      <thead><tr><th scope="col"><span class="visually-hidden">Item</span></th><th scope="col">${esc(nameA === "Original" ? "Original" : "Current")}</th><th scope="col">${esc(c.option.kind === "remove" ? "Without it" : "Proposed")}</th></tr></thead>
-      <tbody>
-        <tr class="cmp__group"><th scope="rowgroup" colspan="3">Changed ingredients, whole pot</th></tr>
-        ${c.rows.length ? c.rows.map((r) => `<tr><th scope="row">${esc(r.after?.entries[0] ? (r.after.entries[0].itemId ? getItemName(r.after.entries[0].itemId) : r.after.entries[0].label) : r.before?.entries[0] ? (r.before.entries[0].itemId ? getItemName(r.before.entries[0].itemId) : r.before.entries[0].label) : r.slot)}</th><td>${esc(lineText(r.before))}</td><td>${esc(lineText(r.after))}</td></tr>`).join("") : `<tr><td colspan="3">No ingredient changes.</td></tr>`}
-        <tr class="cmp__group"><th scope="rowgroup" colspan="3">Per portion</th></tr>
-        ${["protein", "fiber"].map((n) => `<tr><th scope="row">${NUTRIENT_LABEL[n]}</th><td>${esc(nutrient(c.perA[n], n))}</td><td>${esc(nutrient(c.perB[n], n))}</td></tr>`).join("")}
-        <tr><th scope="row">Time</th><td>about ${c.before.minutes ?? "?"} min</td><td>about ${c.after.minutes ?? "?"} min</td></tr>
-      </tbody>
-    </table>
-    <details class="details">
-      <summary>Energy, carbs and fat</summary>
-      <table class="cmp"><tbody>${["kcal", "carbs", "fat"].map((n) => `<tr><th scope="row">${NUTRIENT_LABEL[n]}</th><td>${esc(nutrient(c.perA[n], n))}</td><td>${esc(nutrient(c.perB[n], n))}</td></tr>`).join("")}</tbody></table>
-    </details>
-    ${estimateFootnote(c.potB)}
-    ${effects.length ? `<section class="block"><h2 class="h2">What changes in the kitchen</h2><dl class="effects">${effects.map((e) => `<div><dt>${K[e.k] ?? e.k}${multi ? ` · ${esc(e.who)}` : ""}</dt><dd>${esc(e.v)}</dd></div>`).join("")}</dl></section>` : ""}
-    ${c.steps.length || c.droppedSteps.length ? `<section class="block"><h2 class="h2">Method changes</h2><ol class="plain steps-diff">${c.steps.map((s) => `<li><span class="tag">${s.previous ? "Changed step" : "New step"}</span> ${esc(s.text)}${s.previous ? `<span class="was">Was: ${esc(s.previous)}</span>` : ""}</li>`).join("")}${c.droppedSteps.map((s) => `<li><span class="tag">Removed step</span> <span class="was">${esc(s.text)}</span></li>`).join("")}</ol></section>` : ""}
+    <section class="block block--first" aria-labelledby="cmp-batch-h">
+      <h2 class="h2" id="cmp-batch-h">For the whole batch</h2>
+      <table class="cmp">
+        ${head(`Whole batch, current recipe compared with ${nameB}`)}
+        <tbody>
+          ${c.rows.length ? c.rows.map((r) => `<tr><th scope="row">${esc(ingName(r))}</th><td>${esc(lineText(r.before))}</td><td>${esc(lineText(r.after))}</td></tr>`).join("") : `<tr><td colspan="3">No ingredient changes.</td></tr>`}
+          <tr><th scope="row">Total time</th><td>${c.before.minutes ? `about ${c.before.minutes} min` : "Not recorded"}</td><td>${c.after.minutes ? `about ${c.after.minutes} min` : "Not recorded"}</td></tr>
+        </tbody>
+      </table>
+      <p class="note">${esc(stepsText)}.</p>
+    </section>
+    <section class="block" aria-labelledby="cmp-per-h">
+      <h2 class="h2" id="cmp-per-h">Per portion</h2>
+      <p class="note">Per portion, ${esc(including(c.after))} · illustrative estimates</p>
+      <table class="cmp">
+        ${head(`Per portion, current recipe compared with ${nameB}`)}
+        <tbody>${["protein", "fiber"].map((n) => `<tr><th scope="row">${NUTRIENT_LABEL[n]}</th><td>${esc(nutrient(c.perA[n], n))}</td><td>${esc(nutrient(c.perB[n], n))}</td></tr>`).join("")}</tbody>
+      </table>
+      <details class="details">
+        <summary>Energy, carbs and fat</summary>
+        <table class="cmp">${head(`Energy, carbs and fat per portion`)}<tbody>${["kcal", "carbs", "fat"].map((n) => `<tr><th scope="row">${NUTRIENT_LABEL[n]}</th><td>${esc(nutrient(c.perA[n], n))}</td><td>${esc(nutrient(c.perB[n], n))}</td></tr>`).join("")}</tbody></table>
+      </details>
+      ${aboutLink("How these are estimated")}
+    </section>
+    ${diffs.length ? `<section class="block" aria-labelledby="cmp-diff-h"><h2 class="h2" id="cmp-diff-h">What you'll do differently</h2>
+      <ol class="diffs">${diffs.map((x) => `<li><span class="diffs__kind">${esc(x.kind)}${x.who ? ` · ${esc(x.who)}` : ""}</span> ${esc(x.text)}${x.was ? `<span class="was">Was: ${esc(x.was)}</span>` : ""}</li>`).join("")}</ol></section>` : ""}
     ${discItems.length ? `<section class="block"><h2 class="h2">Ingredients to know about</h2><ul class="plain">${discItems.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-    <p class="note">${recipe.model === "catalogue" ? "A suggested change written for this dish. It hasn't been cooked and checked yet." : "An authored version of this dish. It hasn't been cooked and checked yet."}</p>
+    <p class="note">${recipe.model === "catalogue" ? "A suggested change written for this dish. Not kitchen-tested: it hasn't been cooked and checked yet." : "An authored version of this dish. Not kitchen-tested: it hasn't been cooked and checked yet."}</p>
     <div class="actions">
       ${blocked ? "" : btn(c.check.status === "untested" ? "Use this untested version" : c.option.kind === "remove" ? "Remove it" : "Use this version", "use", { kind: "primary" })}
       ${btn(nameA === "Original" ? "Keep original" : "Keep current", "keep", { kind: "secondary" })}
@@ -600,60 +671,73 @@ function screenSwaps(d) {
   </div>`;
 }
 
+/** The allergen disclosure as one line, for the cook view. */
+function disclosureLine(derived) {
+  const d = disclosures(derived);
+  const parts = [];
+  for (const [family, via] of d.contains) parts.push(`contains ${family} (${[...via].join(", ")})`);
+  for (const lc of d.labelChecks) parts.push(`check the ${lc.ingredient} label`);
+  for (const u of d.unknown) parts.push(`no allergen information for ${u}`);
+  if (!parts.length && !d.authoredOnly) return "";
+  const text = parts.length ? parts.join("; ").replace(/^./, (c) => c.toUpperCase()) + "." : "";
+  return `${text}${d.authoredOnly ? `${text ? " " : ""}Allergen tags here aren't verified; check packaged labels.` : ""}`;
+}
+
 function screenCook(d) {
   const recipe = getRecipe(d.recipeId);
   const derived = derive(recipe, recipeState(d));
   const applied = derived.applied.map(getSwap);
-  const before = [...new Set(applied.flatMap((s) => [...(s.requires ?? []), ...(s.planAhead ? [s.planAhead] : [])]))];
-  const p = dishPhoto(recipe.id);
+  const before = [...new Set(applied.flatMap((s) => [...(s.planAhead ? [s.planAhead] : []), ...(s.requires ?? [])]))];
+  const allergen = disclosureLine(derived);
+  const current = derived.steps.some((s) => s.id === d.cookStep) ? d.cookStep : null;
   return `${header("Cook")}
-  ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
-  <div class="screen">
+  <div class="screen screen--cook">
     <h1 class="h1" tabindex="-1">${esc(recipe.title)}</h1>
-    <p class="meta">${d.portions} portions · ${esc(derived.label)}${derived.minutes ? ` · about ${derived.minutes} min` : ""}</p>
+    <p class="meta state-line">${esc(stateLine(recipe, derived))}</p>
     ${flash(d)}
-    ${before.length ? `<section class="block"><h2 class="h2">Before you start</h2><ul class="plain">${before.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : ""}
-    ${disclosureBlock(derived)}
-    <section class="block"><h2 class="h2">Ingredients</h2>${ingredientList(derived)}</section>
-    <section class="block"><h2 class="h2">Method</h2>${method(derived)}</section>
-    <div class="actions">${btn("Pack this batch", "pack", { kind: "primary" })}${btn("Change the recipe", "back", { kind: "quiet" })}</div>
-  </div>`;
-}
-
-function screenPack(d) {
-  const recipe = getRecipe(d.recipeId);
-  const derived = derive(recipe, recipeState(d));
-  const pot = potNutrition(derived);
-  const n = parseCount(d.pack.containers, { max: MAX_CONTAINERS, noun: "containers" });
-  const showError = d.pack.error ?? (d.pack.containers !== "" && !n.ok ? n.error : null);
-  const saved = !!d.pack.savedBatchId;
-  const minus = `<button type="button" class="btn btn--step" data-action="containers" data-args="[-1]" aria-label="One fewer container" ${saved ? "disabled" : ""}>−</button>`;
-  const plus = `<button type="button" class="btn btn--step" data-action="containers" data-args="[1]" aria-label="One more container" ${saved ? "disabled" : ""}>+</button>`;
-  const per = n.ok ? perShare(pot, n.value) : null;
-  const planned = perShare(pot, d.portions);
-  return `${header("Pack")}
-  <div class="screen">
-    <h1 class="h1" tabindex="-1">Pack ${esc(recipe.title.toLowerCase())}</h1>
-    <p class="meta">Planned ${d.portions} portions · ${esc(derived.label)}</p>
-    ${stepper({ id: "containers", label: "How many containers did this batch fill?", value: "", input: d.pack.containers, error: showError, minus, plus, hint: "Count containers filled about equally." })}
-    ${per ? `<section class="block" aria-live="polite">
-      <h2 class="h2">Each container</h2>
-      <p class="body">Holds ${esc(shareText(n.value))}${n.value !== d.portions ? `, not ${esc(shareText(d.portions))} as planned` : ""}. The cooked quantities stay the same; only the share changes.</p>
-      <table class="cmp"><thead><tr><th scope="col"><span class="visually-hidden">Nutrient</span></th><th scope="col">Planned portion (1 of ${d.portions})</th><th scope="col">Your container (1 of ${n.value})</th></tr></thead>
-      <tbody>${["protein", "fiber", "kcal", "carbs", "fat"].map((k) => `<tr><th scope="row">${NUTRIENT_LABEL[k]}</th><td>${esc(nutrient(planned[k], k))}</td><td>${esc(nutrient(per[k], k))}</td></tr>`).join("")}</tbody></table>
-      ${estimateFootnote(pot)}
-    </section>` : ""}
+    <section class="block block--first" aria-labelledby="cook-before-h">
+      <h2 class="h2" id="cook-before-h">Before you start</h2>
+      ${before.length ? `<ul class="plain">${before.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="body">Nothing to prepare ahead.</p>`}
+      ${allergen ? `<p class="note allergen-line">${esc(allergen)}</p>` : ""}
+    </section>
+    <section class="block" aria-labelledby="cook-method-h">
+      <h2 class="h2 jump-target" id="cook-method-h" tabindex="-1">Method</h2>
+      <p class="note">Tap a step to keep your place.</p>
+      <ol class="cook-steps">${derived.steps.map((s, i) => {
+        const here = s.id === current;
+        const tag = s.added || s.changedBy.length ? ` <span class="tag">${s.added ? "New step" : "Changed"}</span>` : "";
+        return `<li class="cook-step${here ? " is-here" : ""}"><button type="button" class="cook-step__btn" data-action="cookStep" data-args="${esc(JSON.stringify([s.id]))}" data-step="${esc(s.id)}" ${here ? 'aria-current="step"' : ""}>
+          <span class="cook-step__n">Step ${i + 1}${here ? ` · <strong class="strong">You're here</strong>` : ""}</span>
+          <span class="cook-step__text">${esc(s.cookText ?? s.text)}${tag}</span>
+        </button></li>`;
+      }).join("")}</ol>
+    </section>
+    <section class="block" aria-labelledby="cook-ing-h">
+      <h2 class="h2 jump-target" id="cook-ing-h" tabindex="-1">Ingredients for ${d.portions} portions</h2>
+      ${ingredientList(derived)}
+      ${btn(current ? "Back to your step" : "Back to the method", "cookReturn", { kind: "link" })}
+    </section>
+    ${saveStatus(d)}
     <div class="actions">
-      ${saved ? `<p class="flash" id="pack-status" tabindex="-1" role="status">${esc(d.flash ?? "Batch saved to My batches.")}</p>${btn("See My batches", "batches", { kind: "primary" })}`
-        : btn("Save batch", "saveBatch", { kind: "primary", attrs: n.ok ? "" : 'aria-disabled="true"' })}
+      ${btn("Done cooking", "doneCooking", { kind: "primary" })}
+      ${btn("Save this version", "saveVersion", { kind: "secondary" })}
+      ${btn("Change the recipe", "back", { kind: "secondary" })}
     </div>
-  </div>`;
+  </div>
+  <div class="sticky-jump">${d.cookJumped
+    ? btn(current ? "Back to your step" : "Back to the method", "cookReturn", { kind: "secondary", id: "sticky-jump" })
+    : btn("Ingredients", "cookIngredients", { kind: "secondary", id: "sticky-jump" })}</div>`;
 }
 
 function batchSummary(b) {
   const r = getRecipe(b.recipeId);
-  const label = b.versionLabel ?? versionLabel(r, { portions: b.plannedPortions, applied: b.applied, versionKey: b.versionKey });
+  // Labels are worked out from the record's rules, so older records read like new ones.
+  const label = r ? versionLabel(r, { portions: b.plannedPortions, applied: b.applied ?? [], versionKey: b.versionKey ?? null }) : b.versionLabel;
   return { r, label };
+}
+
+function batchStatus(b) {
+  return b.cooked ? `Cooked ${date(b.cookedAt ?? b.savedAt)}` : "Saved version";
 }
 
 function screenBatches(d) {
@@ -670,15 +754,15 @@ function screenBatches(d) {
         <span class="row__text">
           <span class="row__title">${esc(r?.title ?? b.recipeTitle)}${b.sample ? ` <span class="tag">Sample</span>` : ""}</span>
           <span class="row__sub">${esc(label)}</span>
-          <span class="row__meta">${date(b.savedAt)} · planned ${b.plannedPortions} · filled ${b.containers} ${b.containers === 1 ? "container" : "containers"}</span>
+          <span class="row__meta">${esc(batchStatus(b))} · planned ${b.plannedPortions} ${b.plannedPortions === 1 ? "portion" : "portions"}</span>
         </span>
         ${p ? `<span class="row__thumb">${photo({ ...p, alt: "" }, { sizes: "88px" })}</span>` : ""}
       </button></li>`;
     }).join("")}</ul>
     ${onlySample ? `<section class="empty">
       <figure class="empty__media">${photo(STORY_PHOTOS.batches)}</figure>
-      <h2 class="h2">Your batches will show up here</h2>
-      <p class="body">Cook a dish, count the containers it fills, and save it. Saved batches stay when you restart a journey, so you can make them again.</p>
+      <h2 class="h2">Your versions will show up here</h2>
+      <p class="body">Save a version you want to try, or tap "Done cooking" when you've made it. Saved versions stay when you restart a journey, so you can make them again.</p>
       ${btn("Choose a dish", "library", { kind: "secondary" })}
     </section>` : ""}
   </div>`;
@@ -688,24 +772,23 @@ function screenBatch(d) {
   const b = findBatch(d.batchId);
   if (!b) return `${header("Batch")}<div class="screen"><h1 class="h1" tabindex="-1">Batch not found</h1>${btn("My batches", "batches", { kind: "primary" })}</div>`;
   const { r, label } = batchSummary(b);
-  const derived = derive(r, { portions: b.plannedPortions, applied: b.applied, versionKey: b.versionKey });
-  const per = perShare(potNutrition(derived), b.containers);
   const from = b.madeFrom ? findBatch(b.madeFrom) : null;
   const minus = `<button type="button" class="btn btn--step" data-action="againStep" data-args="[-1]" aria-label="One fewer portion">−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="againStep" data-args="[1]" aria-label="One more portion">+</button>`;
   const p = dishPhoto(b.recipeId);
-  return `${header("Batch", { right: "" })}
+  return `${header(b.cooked ? "Cooked batch" : "Saved version", { right: "" })}
   ${p ? `<figure class="hero hero--short">${photo(p, { eager: true })}</figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(r.title)}</h1>
-    <p class="meta">${b.sample ? "Sample batch · " : ""}Saved ${date(b.savedAt)}</p>
+    <p class="meta">${b.sample ? "Sample · " : ""}${esc(batchStatus(b))}${b.cooked ? "" : `, ${date(b.savedAt)}`}</p>
     <dl class="kvs">
       <div class="kv"><dt>Version</dt><dd>${esc(label)}</dd></div>
-      <div class="kv"><dt>Planned</dt><dd>${b.plannedPortions} portions</dd></div>
-      <div class="kv"><dt>Filled</dt><dd>${b.containers} ${b.containers === 1 ? "container" : "containers"}</dd></div>
-      <div class="kv"><dt>Protein per container</dt><dd>${esc(nutrient(per.protein, "protein"))}</dd></div>
-      ${from ? `<div class="kv"><dt>Made from</dt><dd>${esc(date(from.savedAt))} batch</dd></div>` : ""}
+      <div class="kv"><dt>Planned</dt><dd>${b.plannedPortions} ${b.plannedPortions === 1 ? "portion" : "portions"}</dd></div>
+      <div class="kv"><dt>Status</dt><dd>${b.cooked ? `Cooked ${date(b.cookedAt ?? b.savedAt)}` : "Not cooked yet"}</dd></div>
+      ${b.containers != null ? `<div class="kv"><dt>History</dt><dd>Filled ${b.containers} ${b.containers === 1 ? "container" : "containers"}</dd></div>` : ""}
+      ${from ? `<div class="kv"><dt>Made from</dt><dd>${esc(from.cooked ? `${date(from.cookedAt ?? from.savedAt)} batch` : `version saved ${date(from.savedAt)}`)}</dd></div>` : ""}
     </dl>
+    <p class="note">${r.model === "catalogue" && b.applied.length ? "Suggested changes. Not kitchen-tested yet." : r.model === "authored" && b.versionKey ? "Authored version. Not kitchen-tested yet." : "Not kitchen-tested yet."}</p>
     <div class="actions">${btn("Reopen recipe", "reopen", { kind: "secondary" })}</div>
     <section class="block">
       <h2 class="h2">Make it again</h2>
@@ -732,7 +815,7 @@ function screenAbout(d) {
     <section class="block">
       <h2 class="h2">How it's worked out</h2>
       <p class="body"><strong class="strong">Illustrative demo estimates.</strong> ${pot ? esc(pot.basis) : ""}</p>
-      <p class="body">Quantities are scaled from the original recipe, the whole pot is added up, then divided by your portions or containers. Rounding happens only for display.</p>
+      <p class="body">Quantities are scaled from the original recipe, the whole pot is added up, then divided by your portions. Rounding happens only for display.</p>
     </section>
     <section class="block">
       <h2 class="h2">Testing</h2>
@@ -750,7 +833,7 @@ function screenAbout(d) {
   </div>`;
 }
 
-const SCREENS = { onboard: screenOnboard, welcome: screenOnboard, about: screenAbout, library: screenLibrary, recipe: screenRecipe, compare: screenCompare, swaps: screenSwaps, cook: screenCook, pack: screenPack, batches: screenBatches, batch: screenBatch };
+const SCREENS = { onboard: screenOnboard, welcome: screenOnboard, about: screenAbout, library: screenLibrary, recipe: screenRecipe, compare: screenCompare, swaps: screenSwaps, cook: screenCook, batches: screenBatches, batch: screenBatch };
 
 function rail() {
   return `<h2 class="rail__title">User journeys</h2>
@@ -784,13 +867,20 @@ function render() {
     scrollEl.scrollTop = 0;
     if (!keepAction?.rail) phoneEl.querySelector("h1")?.focus({ preventScroll: true });
     else restoreAction(keepAction);
+    // The cook view reopens at the step you marked, after a refresh or coming back to it.
+    if (d.screen === "cook" && d.cookStep && !d.cookJumped) { scrollTarget = `[data-step="${d.cookStep}"]`; scrollCenter = true; }
+    else if (d.screen === "cook" && d.cookJumped) scrollTarget = "#cook-ing-h";
   } else if (focusAfter) {
-    phoneEl.querySelector(focusAfter)?.focus();
+    phoneEl.querySelector(focusAfter)?.focus({ preventScroll: true });
   } else if (keepId) {
     const el = document.getElementById(keepId);
     if (el) { el.focus(); if (sel && el.setSelectionRange) el.setSelectionRange(...sel); }
   } else if (keepAction) restoreAction(keepAction);
   focusAfter = null;
+  if (scrollTarget) {
+    phoneEl.querySelector(scrollTarget)?.scrollIntoView({ block: scrollCenter ? "center" : "start" });
+    scrollTarget = null; scrollCenter = false;
+  }
 }
 function restoreAction(k) {
   const root = k.rail ? railEl : phoneEl;
@@ -800,7 +890,7 @@ function restoreAction(k) {
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("[data-action]");
-  if (!t || t.disabled || t.getAttribute("aria-disabled") === "true" && t.dataset.action !== "saveBatch") return;
+  if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
   const fn = actions[t.dataset.action];
   if (!fn) return;
   if (t.dataset.action !== "journey" && t.dataset.action !== "restart") flashRail = null;
@@ -813,13 +903,11 @@ document.addEventListener("input", (e) => {
   if (!id) return;
   const d = draft();
   if (id === "portions") setPortions(e.target.value);
-  if (id === "containers") { d.pack.containers = e.target.value.trim(); d.pack.error = null; }
   if (id === "again-portions") { d.againInput = e.target.value; d.againError = null; }
   render();
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && e.target.dataset?.input === "containers") { e.preventDefault(); actions.saveBatch(); render(); }
   if (e.key === "Enter" && e.target.dataset?.input === "again-portions") { e.preventDefault(); actions.again(); render(); }
   if (e.key === "Escape" && draft().screen === "compare") { actions.keep(true); render(); }
 });

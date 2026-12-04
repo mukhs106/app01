@@ -371,19 +371,30 @@ const AUTHORED_TAG = { nuts: "tree-nut", "tree-nuts": "tree-nut", peanuts: "pean
  * Which of someone's flagged families a derived version lists, with the ingredients that
  * carry each. Matches only the tags in the data: an empty result never means "free from".
  * @param {object} derived
+ * Custom terms ("onion") match an ingredient by name: exactly, or as a whole word of
+ * its name or aliases ("chili" matches "green chili"), so flagging errs towards marking.
  * @param {string[]} flags family keys from ALLERGEN_FAMILIES
+ * @param {string[]} [terms] other ingredients someone flags, as typed
  * @returns {{ key: string, label: string, via: string[] }[]}
  */
-export function flaggedIn(derived, flags) {
-  if (!flags?.length) return [];
+export function flaggedIn(derived, flags, terms = []) {
+  if (!flags?.length && !terms?.length) return [];
   const hits = new Map();
+  const words = (terms ?? []).map(normalizeName).filter(Boolean);
+  const termHits = new Map();
   for (const l of derived.lines) for (const e of l.entries) {
     const item = derived.recipe.model === "catalogue" ? ITEMS[e.itemId] : null;
     const tags = item ? item.contains ?? [] : (e.allergens ?? []).map((t) => AUTHORED_TAG[t] ?? t);
     const name = item ? item.short ?? item.name.toLowerCase() : String(e.label ?? "").toLowerCase();
-    for (const t of tags) if (flags.includes(t)) add(hits, t, name);
+    for (const t of tags) if (flags?.includes(t)) add(hits, t, name);
+    if (words.length) {
+      const names = [e.itemId, item?.name, item?.short, ...(item?.aliases ?? []), e.label].filter(Boolean).map(normalizeName);
+      for (const w of words) if (names.some((n) => n === w || ` ${n} `.includes(` ${w} `) || n.split(/[ ,]+/).includes(w))) add(termHits, w, name);
+    }
   }
-  return ALLERGEN_FAMILIES.filter((f) => hits.has(f.key)).map((f) => ({ ...f, via: [...hits.get(f.key)] }));
+  const families = ALLERGEN_FAMILIES.filter((f) => hits.has(f.key)).map((f) => ({ ...f, via: [...hits.get(f.key)] }));
+  const custom = words.filter((w) => termHits.has(w)).map((w) => ({ key: `term:${w}`, label: w, via: [...termHits.get(w)] }));
+  return [...families, ...custom];
 }
 
 /** What a change introduces or removes, so it can be shown in the preview and on the applied recipe. */

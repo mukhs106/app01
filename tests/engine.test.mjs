@@ -399,3 +399,13 @@ test("flagged families come only from the engine's tags; a change can add one; n
   assert.ok(flaggedIn(pbm, ["dairy"])[0].via.length > 0);
   assert.equal(JSON.stringify(derive(cm, S(4))), JSON.stringify(base), "flag lookup never changes the recipe");
 });
+
+test("flaggedIn matches other ingredients someone types, by whole name or word only", () => {
+  const base = derive(cm, S(4));
+  const onion = flaggedIn(base, [], ["Onion"]);
+  assert.equal(onion.length, 1);
+  assert.equal(onion[0].key, "term:onion");
+  assert.deepEqual(flaggedIn(base, [], ["oni"]), [], "no partial words");
+  const tofu = derive(cm, S(4, ["cm-tofu"]));
+  assert.deepEqual(flaggedIn(tofu, ["soy"], ["tofu"]).map((h) => h.key), ["soy", "term:tofu"], "families first, then typed terms");
+});

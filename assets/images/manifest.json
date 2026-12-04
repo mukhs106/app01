@@ -1,5 +1,5 @@
 {
-  "policy": "Found photos with a free commercial-use license (Pexels license). An image counts as cleared only once its Pexels page URL is recorded here. Page links are pending for every image; credit lines say so until they are recorded.",
+  "policy": "Found photos with a free commercial-use license (Pexels license or Unsplash License). An image counts as cleared only once its page URL is recorded here.",
   "images": [
     {
       "file": "chai-02.jpg",
@@ -91,7 +91,7 @@
       "pageUrl": null,
       "photographer": null,
       "status": "pexels, page link pending",
-      "usedFor": "Chana palak",
+      "usedFor": null,
       "web": [
         "web/palak-channa-01-480.jpg",
         "web/palak-channa-01-960.jpg"
@@ -103,7 +103,7 @@
       "pageUrl": null,
       "photographer": null,
       "status": "pexels, page link pending",
-      "usedFor": "Aloo paratha",
+      "usedFor": null,
       "web": [
         "web/paratha-01-480.jpg",
         "web/paratha-01-960.jpg"
@@ -127,7 +127,7 @@
       "pageUrl": null,
       "photographer": null,
       "status": "pexels, page link pending",
-      "usedFor": "Punjabi kadhi",
+      "usedFor": null,
       "web": [
         "web/punjabi-kadhi-01-480.jpg",
         "web/punjabi-kadhi-01-960.jpg"
@@ -263,6 +263,318 @@
       "web": [
         "web/thali-no-bg-01-480.webp",
         "web/thali-no-bg-01-960.webp"
+      ]
+    },
+    {
+      "file": "ingredients/tofu.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-pile-of-tofu-cubes-sitting-on-top-of-a-cutting-board-SGSJOJcEIL8",
+      "photographer": "Kamala Bright",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: tofu",
+      "web": [
+        "ingredients/tofu-160.jpg",
+        "ingredients/tofu-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/paneer.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/white-and-black-square-shape-on-brown-wooden-table-fPQCj3f3kRc",
+      "photographer": "Rajesh Kavasseri",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: paneer",
+      "web": [
+        "ingredients/paneer-160.jpg",
+        "ingredients/paneer-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/canned-tomatoes.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/tomato-sauce-being-stirred-with-a-wooden-spoon-GDn4iLAJijo",
+      "photographer": "stephan de MARANTHI",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: canned-tomatoes",
+      "web": [
+        "ingredients/canned-tomatoes-160.jpg",
+        "ingredients/canned-tomatoes-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/dried-chickpeas.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-close-up-of-a-bunch-of-brown-and-black-speckles-DPB7dwhnV5I",
+      "photographer": "engin akyurt",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: dried-chickpeas",
+      "web": [
+        "ingredients/dried-chickpeas-160.jpg",
+        "ingredients/dried-chickpeas-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/ground-ginger.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/brown-powder-on-white-surface-rzrfWXiEWVc",
+      "photographer": "David Gabrielyan",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: ground-ginger",
+      "web": [
+        "ingredients/ground-ginger-160.jpg",
+        "ingredients/ground-ginger-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/spinach-frozen.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/green-leaves-4TY1uOJ5LG4",
+      "photographer": "chiara conti",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: spinach-frozen",
+      "web": [
+        "ingredients/spinach-frozen-160.jpg",
+        "ingredients/spinach-frozen-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/spinach-fresh.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/fresh-green-spinach-leaves-6AAptb2kBak",
+      "photographer": "Shutter Sphere Collective",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: spinach-fresh",
+      "web": [
+        "ingredients/spinach-fresh-160.jpg",
+        "ingredients/spinach-fresh-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/kale.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/green-leaves-in-macro-lens-3uJcymbLnYA",
+      "photographer": "Deborah Rainford",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: kale",
+      "web": [
+        "ingredients/kale-160.jpg",
+        "ingredients/kale-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/fresh-tomatoes.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/red-tomatoes-on-brown-wooden-table-eb26eV-ys_k",
+      "photographer": "engin akyurt",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: fresh-tomatoes",
+      "web": [
+        "ingredients/fresh-tomatoes-160.jpg",
+        "ingredients/fresh-tomatoes-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/frozen-peas.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/green-round-fruits-in-close-up-photography-Sgnhru4-z78",
+      "photographer": "Artie Kostenko",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: frozen-peas",
+      "web": [
+        "ingredients/frozen-peas-160.jpg",
+        "ingredients/frozen-peas-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/brown-basmati.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-close-up-of-a-pile-of-brown-rice-tyVcPQfncrg",
+      "photographer": "Utsman Media",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: brown-basmati",
+      "web": [
+        "ingredients/brown-basmati-160.jpg",
+        "ingredients/brown-basmati-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/eggs.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/brown-chicken-eggs-in-carton-leOh1CzRZVQ",
+      "photographer": "Erol Ahmed",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: eggs",
+      "web": [
+        "ingredients/eggs-160.jpg",
+        "ingredients/eggs-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/moong-dal.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-close-up-of-a-pile-of-yellow-corn-fG-hTySl7kI",
+      "photographer": "Jaspreet Kalsi",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: moong-dal",
+      "web": [
+        "ingredients/moong-dal-160.jpg",
+        "ingredients/moong-dal-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/red-lentils.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/brown-and-black-dried-leaves-HoEYJxkVJk8",
+      "photographer": "Łukasz Rawa",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: red-lentils",
+      "web": [
+        "ingredients/red-lentils-160.jpg",
+        "ingredients/red-lentils-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/neutral-oil.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/oil-dispenser-bottle-iCgfwfqgdzo",
+      "photographer": "jonathan ocampo",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: neutral-oil",
+      "web": [
+        "ingredients/neutral-oil-160.jpg",
+        "ingredients/neutral-oil-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/coconut-milk.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/white-round-cake-with-white-cream-on-brown-wooden-round-tray-BNZrKnocA3c",
+      "photographer": "Tijana Drndarski",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: coconut-milk",
+      "web": [
+        "ingredients/coconut-milk-160.jpg",
+        "ingredients/coconut-milk-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/oat-milk.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/person-pours-milk-into-glass-_8bnn1GqX70",
+      "photographer": "Eiliv Aceron",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: oat-milk",
+      "web": [
+        "ingredients/oat-milk-160.jpg",
+        "ingredients/oat-milk-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/soy-milk.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/white-powder-in-bowl-3d4VRbKaYBE",
+      "photographer": "Mae Mu",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: soy-milk",
+      "web": [
+        "ingredients/soy-milk-160.jpg",
+        "ingredients/soy-milk-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/sunflower-seeds.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/brown-and-black-dried-leaves-NDro8tjU4e0",
+      "photographer": "Łukasz Rawa",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: sunflower-seeds",
+      "web": [
+        "ingredients/sunflower-seeds-160.jpg",
+        "ingredients/sunflower-seeds-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/cashews.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-pile-of-cashews-sitting-on-top-of-a-table-Su__nb7MsEo",
+      "photographer": "Kischmisch",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: cashews",
+      "web": [
+        "ingredients/cashews-160.jpg",
+        "ingredients/cashews-320.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/lamb-bone-in.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/raw-meat-on-blue-ceramic-bowl-eOktYr3tAMo",
+      "photographer": "Usman Yousaf",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Ingredient: lamb-bone-in",
+      "web": [
+        "ingredients/lamb-bone-in-160.jpg",
+        "ingredients/lamb-bone-in-320.jpg"
+      ]
+    },
+    {
+      "file": "chana-palak-02.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/green-vegetables-and-cooked-rice-in-black-frying-pan-kFOjJHCcuKo",
+      "photographer": "Jannis Brandt",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Chana palak",
+      "web": [
+        "web/chana-palak-02-480.jpg",
+        "web/chana-palak-02-960.jpg"
+      ]
+    },
+    {
+      "file": "aloo-paratha-02.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-plate-of-flat-bread-on-a-wooden-table-uOcFC1NH5h0",
+      "photographer": "Rimsha Noor",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Aloo paratha",
+      "web": [
+        "web/aloo-paratha-02-480.jpg",
+        "web/aloo-paratha-02-960.jpg"
+      ]
+    },
+    {
+      "file": "punjabi-kadhi-02.jpg",
+      "source": "Unsplash",
+      "pageUrl": "https://unsplash.com/photos/a-plate-of-food-with-rice-cucumbers-and-sauce-5ecB_FyJrk0",
+      "photographer": "fuseviews",
+      "license": "Unsplash License",
+      "status": "cleared",
+      "usedFor": "Punjabi kadhi",
+      "web": [
+        "web/punjabi-kadhi-02-480.jpg",
+        "web/punjabi-kadhi-02-960.jpg"
       ]
     }
   ]

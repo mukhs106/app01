@@ -1004,25 +1004,19 @@ function screenSavedItem(t) {
   const minus = `<button type="button" class="btn btn--step" data-action="copyStep" data-args="[-1]" aria-label="One fewer serving">−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="copyStep" data-args="[1]" aria-label="One more serving">+</button>`;
   return `${appbar("Saved")}
-  ${p ? `<figure class="hero"><span class="arch">${photo(p, { eager: true })}</span>${f.applied.length || f.versionKey ? `<figcaption class="hero__cap">Photo shows the original dish</figcaption>` : ""}</figure>` : ""}
+  ${p ? `<figure class="hero"><span class="arch">${photo(p, { eager: true })}</span></figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(r?.title ?? f.recipeTitle)}</h1>
-    <dl class="facts">
-      <div><dt>Version</dt><dd>${esc(versionOf(f))}</dd></div>
-      <div><dt>Servings</dt><dd>${f.portions}</dd></div>
-      <div><dt>Saved</dt><dd>${esc(date(f.savedAt))}</dd></div>
-      ${from ? `<div><dt>Copied from</dt><dd>${plural(from.portions, "serving")} version</dd></div>` : ""}
-    </dl>
+    <p class="version-line"><span class="strong">${esc(versionOf(f))}</span> <span class="dot">·</span> ${plural(f.portions, "serving")}</p>
+    <p class="meta">Saved ${esc(date(f.savedAt))}${from ? ` · copied from the ${plural(from.portions, "serving")} version` : ""}${f.applied.length || f.versionKey ? " · photo shows the original dish" : ""}</p>
     <div class="actions">${btn("Open this version", "openSaved", { kind: "primary" })}</div>
-    <section class="block" aria-labelledby="copy-h">
-      <h2 class="h2" id="copy-h">Make a different-sized copy</h2>
-      <p class="note">Saves the same version at another size. This one stays at ${plural(f.portions, "serving")}.</p>
-      <div class="servings">
-        <label class="servings__label" for="copy-portions">Servings</label>
-        <div class="stepper">${minus}<input id="copy-portions" class="stepper__input" type="text" inputmode="numeric" autocomplete="off" value="${esc(t.copyInput ?? f.portions)}" data-input="copy" ${t.copyError ? 'aria-invalid="true" aria-describedby="copy-error"' : ""}>${plus}</div>
-        ${t.copyError ? `<p class="error" id="copy-error" role="alert">${esc(t.copyError)}</p>` : ""}
+    <section class="section copy" aria-labelledby="copy-h">
+      <h2 class="h2" id="copy-h">Save at another size</h2>
+      <div class="copy__row">
+        <div class="stepper">${minus}<input id="copy-portions" class="stepper__input" type="text" inputmode="numeric" autocomplete="off" aria-label="Servings for the copy" value="${esc(t.copyInput ?? f.portions)}" data-input="copy" ${t.copyError ? 'aria-invalid="true" aria-describedby="copy-error"' : ""}>${plus}</div>
+        ${btn("Save copy", "copySave", { kind: "secondary" })}
       </div>
-      ${btn("Save copy", "copySave", { kind: "secondary" })}
+      ${t.copyError ? `<p class="error" id="copy-error" role="alert">${esc(t.copyError)}</p>` : ""}
       ${status(t.note, "copy-status")}
     </section>
   </div>`;
@@ -1100,11 +1094,7 @@ function screenProfile() {
     <section class="profile-section" aria-labelledby="servings-h">
       <h2 class="h2" id="servings-h">Default servings</h2>
       <p class="note" id="servings-hint">Newly opened recipes start at this size. Saved recipes and ones you've already opened keep theirs.</p>
-      <label class="label label--quiet" for="default-servings">Start new recipes at</label>
-      <select id="default-servings" class="select select--inline" data-change="servings" aria-describedby="servings-hint">
-        <option value="" ${state.defaultServings ? "" : "selected"}>As each recipe is written</option>
-        ${Array.from({ length: MAX_PORTIONS }, (_, i) => i + 1).map((n) => `<option value="${n}" ${state.defaultServings === n ? "selected" : ""}>${plural(n, "serving")}</option>`).join("")}
-      </select>
+      <div class="segmented" role="radiogroup" aria-labelledby="servings-h">${[["", "As written"], ["1", "1"], ["2", "2"], ["4", "4"], ["6", "6"]].map(([v, l]) => `<label><input type="radio" name="servings" value="${v}" data-change="servings" ${String(state.defaultServings ?? "") === v ? "checked" : ""}><span>${l}</span></label>`).join("")}</div>
     </section>
 
     <section class="profile-section"><fieldset class="fieldset fieldset--flush">
@@ -1308,7 +1298,7 @@ document.addEventListener("change", (ev) => {
     const n = Number(ev.target.value);
     state.defaultServings = Number.isInteger(n) && n >= 1 && n <= MAX_PORTIONS ? n : null;
     logEvent("default_servings_set", { servings: state.defaultServings });
-    focusAfter = "#default-servings";
+    focusAfter = `input[name="servings"][value="${state.defaultServings ?? ""}"]`;
   }
   if (kind === "theme") {
     state.theme = THEMES.some((t) => t.id === ev.target.value) ? ev.target.value : "system";

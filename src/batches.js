@@ -62,3 +62,50 @@ export function saveVersion(batches, { saved = {}, recipeId, portions, applied, 
 export function againFrom(batch, portions) {
   return { recipeId: batch.recipeId, portions, applied: [...batch.applied], versionKey: batch.versionKey ?? null, sourceBatchId: batch.id, saved: {} };
 }
+
+// ------------------------------------------------------------ Saved (favorites)
+// A favorite is a version someone wants to keep, at a number of servings:
+//   { id, savedAt, updatedAt, recipeId, recipeTitle, versionLabel, applied, versionKey, portions, copiedFrom? }
+// Cooking history stays in the batch records above. Favorites never change when a
+// recipe is cooked, when a nutrition focus changes, or when another copy is made.
+
+/** Same version at the same number of servings: the same favorite. */
+export const favoriteSig = (f) => `${versionSig(f.recipeId, f.applied, f.versionKey)}|${f.portions}`;
+
+export function findFavorite(list, { recipeId, applied, versionKey, portions }) {
+  const sig = favoriteSig({ recipeId, applied, versionKey, portions });
+  return list.find((f) => favoriteSig(f) === sig) ?? null;
+}
+
+/**
+ * Save a version as a favorite. A repeated save of the same version at the same servings
+ * returns the existing record (created: false) and changes nothing. Never mutates.
+ */
+export function saveFavorite(list, { recipeId, portions, applied = [], versionKey = null, now, newId, copiedFrom = null }) {
+  const existing = findFavorite(list, { recipeId, applied, versionKey, portions });
+  if (existing) return { list, record: existing, created: false };
+  const recipe = getRecipe(recipeId);
+  const record = {
+    id: newId(), savedAt: now, updatedAt: now, recipeId, recipeTitle: recipe?.title ?? recipeId,
+    versionLabel: recipe ? versionLabel(recipe, { portions, applied, versionKey }) : "Original",
+    applied: [...applied], versionKey: versionKey ?? null, portions, copiedFrom,
+  };
+  return { list: [...list, record], record, created: true };
+}
+
+/**
+ * Split stored records into favorites and cooking history. Version 1 kept both in one
+ * list: a record saved but never cooked was a favorite, so it moves to Saved with its
+ * planned portions as its servings. Cooked records stay in history with their dates and
+ * yields. Records already split pass through. Never mutates.
+ */
+export function splitRecords({ batches = [], saved = [] } = {}) {
+  const migrated = batches.map(migrateBatch);
+  const moved = migrated.filter((b) => !b.cooked).map((b) => ({
+    id: b.id, savedAt: b.savedAt, updatedAt: b.updatedAt ?? b.savedAt, recipeId: b.recipeId, recipeTitle: b.recipeTitle,
+    versionLabel: b.versionLabel, applied: [...(b.applied ?? [])], versionKey: b.versionKey ?? null, portions: b.plannedPortions, copiedFrom: null,
+  }));
+  let list = [...saved];
+  for (const m of moved) if (!findFavorite(list, m)) list.push(m);
+  return { saved: list, batches: migrated.filter((b) => b.cooked) };
+}

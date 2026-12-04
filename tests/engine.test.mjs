@@ -88,7 +88,7 @@ test("serving-limit boundary: sunflower seeds valid at 2 and 8, blocked at 1 and
   for (const n of [1, 9]) {
     const r = checkTarget(pbm, S(n, ["pbm-sunflower"]));
     assert.equal(r.status, "blocked");
-    assert.match(r.reasons[0], /2 to 8 portions/);
+    assert.match(r.reasons[0], /2 to 8 servings/);
   }
   assert.match(checkTarget(pbm, S(1, ["pbm-sunflower"])).reasons[0], /8 g of seeds/);
   assert.equal(checkTarget(pbm, S(4, ["pbm-tofu", "pbm-coconut", "pbm-oil", "pbm-sunflower"])).status, "supported");
@@ -260,10 +260,10 @@ test("Make it again starts a fresh record and leaves the source record unchanged
 test("inline step amounts use the ingredient list's rounding: 480 g at 4 portions, 960 g at 8", () => {
   const s6 = (p) => derive(cm, S(p)).steps.find((s) => s.id === "s6").cookText;
   assert.equal(s6(4), "Add 480 g chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.");
-  assert.equal(s6(8), "Add 960 g chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.", "free-text water is left alone");
+  assert.equal(s6(8), "Add 960 g chickpeas and about 500 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.", "audited free-text water scales with the batch");
   const tofu = (p) => derive(cm, S(p, ["cm-tofu"])).steps.find((s) => s.id === "cm-tofu-step").cookText;
-  assert.match(tofu(4), /^Pan-fry 200 g tofu/);
-  assert.match(tofu(8), /^Pan-fry 400 g tofu/);
+  assert.match(tofu(4), /^While the chickpeas simmer, pan-fry 200 g tofu/, "parallel work is placed where it starts");
+  assert.match(tofu(8), /pan-fry 400 g tofu/);
   assert.match(derive(cm, S(4)).steps.find((s) => s.id === "s3").cookText, /Add the onion \(2\)/, "counts keep the noun and don't guess a plural");
   assert.equal(derive(cm, S(4)).steps.find((s) => s.id === "s6").text, "Add the chickpeas and about 250 ml water. Simmer for 10 to 15 minutes, mashing a few chickpeas to thicken the sauce.", "plain text unchanged for comparisons");
   const authored = derive(getRecipe("rozana-seed:rajma-masala"), S(8));
@@ -274,9 +274,116 @@ test("suggestion summary: headline from the scaled added item, detail from the c
   const c4 = compare(cm, S(4), { kind: "swap", id: "cm-tofu" });
   const s4 = changeSummary(c4);
   assert.equal(s4.headline, "Add 200 g extra-firm tofu to the pot", "item display name, not the source label's 'firm'");
-  assert.match(s4.detail, /^About 7 g more protein per portion · about 15 min longer · press the tofu/);
+  assert.match(s4.detail, /^About 7 g more protein per serving · about 15 min longer · press the tofu/);
   assert.match(changeSummary(compare(cm, S(8), { kind: "swap", id: "cm-tofu" })).headline, /400 g extra-firm tofu/);
   assert.equal(versionLabel(cm, S(4, ["cm-tofu"])), "With extra-firm tofu");
   const order = differences(c4).map((x) => x.kind);
   assert.ok(order.indexOf("Before you start") < order.indexOf("New step") && order.indexOf("New step") < order.indexOf("Texture"), "listed in the order the cook meets them");
+});
+
+// ------------------------------------------------------------ recipe swaps: browse, compare, focus, save
+
+import { PUBLISHED, isPublished } from "../src/catalogue.js";
+import { optionFor, swapRows, rankForFocus, opportunity, ingredientAnswer, searchRecipes, rowFor, replacedBy } from "../src/engine.js";
+import { saveFavorite, findFavorite, splitRecords } from "../src/batches.js";
+
+test("public catalogue holds only published recipes; drafts stay resolvable", () => {
+  assert.equal(PUBLISHED.length, 10);
+  assert.ok(PUBLISHED.every(isPublished));
+  assert.ok(!PUBLISHED.some((r) => r.id.startsWith("rozana-")));
+  assert.ok(getRecipe("rozana-demo:palak-paneer"), "demo records stay in the data");
+});
+
+test("home feature numbers come from the data: about 7 g more protein a serving, 15 min longer for the whole recipe", () => {
+  const r = rowFor(cm, S(4), { kind: "swap", id: "cm-tofu" });
+  assert.equal(r.title, "Add 200 g extra-firm tofu");
+  assert.equal(r.outcome, "About 7 g more protein per serving");
+  assert.deepEqual(r.cost, ["15 min longer"]);
+  assert.deepEqual(r.adds, ["soy"], "the introduced allergen travels with the row");
+  assert.equal(r.aria, "Preview adding extra-firm tofu");
+  assert.equal(Math.round(r.compare.perA.protein.mid), 16);
+  assert.equal(Math.round(r.compare.perB.protein.mid), 23);
+});
+
+test("tofu and paneer: adding paneer to the tofu version is offered as a supported replacement", () => {
+  const cur = S(4, ["cm-tofu"]);
+  const opt = optionFor(cm, cur, "cm-paneer");
+  assert.deepEqual(opt.replaces, ["cm-tofu"]);
+  const row = rowFor(cm, cur, opt);
+  assert.equal(row.title, "Replace tofu with paneer");
+  assert.equal(row.status, "supported");
+  assert.deepEqual(row.replaces, ["Add extra-firm tofu"]);
+  assert.deepEqual(row.compare.target.applied, ["cm-paneer"]);
+  assert.ok(row.compare.disclosure.introduced.some((x) => x.family === "dairy"));
+  assert.ok(row.compare.disclosure.removed.includes("soy"));
+  // a combination preview says which existing change it replaces
+  const b = rowFor(cm, cur, { kind: "bundle", id: "cm-b-canned-paneer" });
+  assert.deepEqual(replacedBy(b.compare), ["Add extra-firm tofu"]);
+});
+
+test("swap rows never offer general-library matches, development holds or black chickpeas", () => {
+  const { singles, bundles } = swapRows(cm, S(4));
+  const text = JSON.stringify([...singles, ...bundles].map((r) => [r.title, r.aria, r.outcome]));
+  assert.doesNotMatch(text, /black chickpea|millet|kala chana/i);
+  assert.equal(singles.length, 6);
+  assert.equal(bundles.length, 3);
+  const ask = ingredientAnswer(cm, S(4), "chickpeas");
+  assert.deepEqual(ask.rows.map((r) => r.option.id), ["cm-dried-chickpeas"], "only the actionable substitution");
+  assert.deepEqual(ask.notes[0].link, { id: "masoor-dal", label: "Try masoor dal tadka" });
+  assert.equal(ingredientAnswer(cm, S(4), "garam").notes[0].text, "No suggested substitute for this blend.");
+  const pulao = getRecipe("rozana-seed:vegetable-pulao");
+  assert.equal(JSON.stringify(swapRows(pulao, S(4))).includes("millet"), false, "unresolved foxtail millet stays hidden");
+});
+
+test("focus reorders only where the data supports it, and never changes the recipe state", () => {
+  const cur = S(4);
+  const snap = JSON.stringify(cur);
+  const rows = swapRows(cm, cur, "protein").singles;
+  const ranked = rankForFocus(rows, "protein");
+  assert.deepEqual(ranked.matches.map((r) => r.option.id), ["cm-paneer", "cm-tofu"]);
+  assert.equal(ranked.matches.length + ranked.others.length, rows.length, "other options stay listed");
+  assert.equal(rankForFocus(swapRows(cm, cur, "fiber").singles, "fiber").matches.length, 0, "spinach adds under 2 g fiber a serving, so nothing qualifies");
+  assert.equal(opportunity(cm, cur, "fiber"), null);
+  assert.equal(opportunity(cm, cur, null).option.id, "cm-tofu");
+  assert.equal(opportunity(cm, cur, "protein").option.id, "cm-paneer");
+  assert.equal(opportunity(cm, S(4, ["cm-tofu"]), "protein"), null, "no opportunity once a change is applied");
+  assert.equal(JSON.stringify(cur), snap);
+});
+
+test("search covers dish names and ingredients, and returns nothing for no match", () => {
+  assert.deepEqual(searchRecipes("lentils").map((r) => r.id), ["masoor-dal"]);
+  assert.deepEqual(searchRecipes("Chana").map((r) => r.id), ["chana-masala", "chana-palak"]);
+  assert.ok(searchRecipes("paneer").length >= 2);
+  assert.equal(searchRecipes("pizza").length, 0);
+  assert.equal(searchRecipes("  ").length, PUBLISHED.length);
+});
+
+test("saving a version twice keeps one record; another size is a separate copy", () => {
+  const newId = ids();
+  const a = saveFavorite([], { recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], now: "2026-12-03T10:00:00.000Z", newId });
+  const b = saveFavorite(a.list, { recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], now: "2026-12-03T10:05:00.000Z", newId });
+  assert.equal(b.created, false);
+  assert.equal(b.list.length, 1);
+  const copy = saveFavorite(b.list, { recipeId: "chana-masala", portions: 6, applied: ["cm-tofu"], now: "2026-12-03T10:06:00.000Z", newId, copiedFrom: a.record.id });
+  assert.equal(copy.list.length, 2);
+  assert.equal(copy.record.copiedFrom, a.record.id);
+  assert.equal(a.record.versionLabel, "With extra-firm tofu");
+  assert.ok(findFavorite(copy.list, { recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], versionKey: null }));
+  assert.equal(copy.list[0].portions, 4, "the original stays at its size");
+});
+
+test("version 1 records split: saved-not-cooked moves to Saved, cooked stays in history with its date", () => {
+  const v1 = [
+    { id: "b1", savedAt: "2026-11-20T10:00:00.000Z", recipeId: "chana-masala", applied: ["cm-tofu"], versionKey: null, plannedPortions: 4, containers: 3 },
+    { id: "b2", savedAt: "2026-11-21T10:00:00.000Z", recipeId: "chana-masala", applied: [], versionKey: null, plannedPortions: 6, cooked: false, cookedAt: null },
+  ];
+  const snap = JSON.stringify(v1);
+  const { saved, batches } = splitRecords({ batches: v1 });
+  assert.deepEqual(batches.map((b) => b.id), ["b1"]);
+  assert.equal(batches[0].cookedAt, "2026-11-20T10:00:00.000Z");
+  assert.equal(batches[0].plannedPortions, 4);
+  assert.deepEqual(saved.map((f) => [f.id, f.portions]), [["b2", 6]]);
+  assert.equal(JSON.stringify(v1), snap, "never mutates");
+  const again = splitRecords({ batches, saved });
+  assert.equal(again.saved.length, 1, "already-split data passes through");
 });

@@ -46,20 +46,21 @@ async function collect(mmDir, rzDir) {
 async function exposure(recs) {
   const cat = await import(pathToFileURL(join(repo, "src/catalogue.js")).href);
   const eng = await import(pathToFileURL(join(repo, "src/engine.js")).href);
-  const seen = new Set();
+  const where = new Map();
   for (const r of cat.RECIPE_LIST) {
-    seen.add(`recipe:${r.id}`);
+    const published = cat.isPublished(r);
+    where.set(`recipe:${r.id}`, published ? "public catalogue" : "retained in data; not published, so not in the catalogue (opens from a saved record only)");
     const o = eng.allOptions(r, eng.defaultState(r));
-    for (const x of [...o.singles, ...o.bundles]) seen.add(`${x.kind === "swap" ? "swap" : "bundle"}:${x.id}`);
-    for (const v of o.versions) seen.add(`version:${r.id}#${v.sourceKey}`);
-    for (const g of o.general) seen.add(`general-swap:${g.id}`);
-    for (const h of o.holds) seen.add(`recipe-swap:${h.id}`);
+    for (const x of [...o.singles, ...o.bundles]) where.set(`${x.kind === "swap" ? "swap" : "bundle"}:${x.id}`, published ? "offered in Explore swaps" : "retained in data");
+    for (const v of o.versions) where.set(`version:${r.id}#${v.sourceKey}`, published ? "offered in Explore swaps" : "retained in data; recipe not published");
+    for (const g of o.general) where.set(`general-swap:${g.id}`, "retained in data; not offered (role, quantity and serving range unconfirmed)");
+    for (const h of o.holds) where.set(`recipe-swap:${h.id}`, "retained in data as development material; not offered");
   }
   return (rec) => {
     if (rec.type === "item") return "used by engine";
     const k = `${rec.type}:${rec.id}`;
-    if (seen.has(k)) return rec.type === "general-swap" ? "listed with blocking reason" : rec.type === "recipe-swap" ? "listed as in development" : "reachable in demo";
-    if (rec.type === "general-swap") return "preserved; no exact ingredient match in any demo recipe";
+    if (where.has(k)) return where.get(k);
+    if (rec.type === "general-swap") return "retained in data; no exact ingredient match in any recipe";
     return "NOT REACHABLE";
   };
 }
@@ -122,7 +123,7 @@ ${counts(post)}
 - Content changed: **${changed.length}**${changed.map((r) => `\n  - ${r.source} ${r.type} ${r.id}`).join("")}
 - Not reachable in the demo UI: **${unreachable.length}**${unreachable.map((r) => `\n  - ${r.source} ${r.type} ${r.id}`).join("")}
 
-New demo content is additive and lives outside \`sources/\`: \`DEMO_EDITORIAL\` (chana masala lead suggestion), \`DEVELOPMENT_HOLDS\` and \`EDITORIAL_RECORD\` in \`src/catalogue.js\`, plus one synthetic sample batch in \`src/app.js\`.
+New demo content is additive and lives outside \`sources/\`: \`DEMO_EDITORIAL\` (chana masala lead suggestion), \`DEVELOPMENT_HOLDS\`, \`EDITORIAL_RECORD\` and the display layer (\`STEP_TEXT\`, \`PROSE_AMOUNTS\`, \`NO_SWAP_SHORT\`, \`RELATED_DISH\`) in \`src/catalogue.js\`, plus one example cooking-history entry in \`src/app.js\`. Only published recipes (\`PUBLISHED\`) appear in the app's catalogue.
 
 ## Unavailable
 

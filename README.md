@@ -1,6 +1,8 @@
 # app01 demo
 
-A working demo: a journey selector on the left and a phone-sized batch-cooking app on the right. Static HTML, CSS and JavaScript with no build step and no dependencies.
+Explore ingredient swaps for your favorite Indian recipes. See how each change affects nutrition, flavor, and cooking time, then save the version you love.
+
+A working demo: a checkpoint selector on the left and a phone-sized app on the right. Static HTML, CSS and JavaScript with no build step and no dependencies.
 
 ## Run
 
@@ -8,10 +10,10 @@ A working demo: a journey selector on the left and a phone-sized batch-cooking a
 npm start
 ```
 
-Open http://localhost:8080/. "Get started" opens a three-screen onboarding (no inputs, skippable). Journeys have their own routes: `#/start`, `#/plan`, `#/adjust`, `#/cook` and `#/again`. A server is needed because the app uses ES modules; opening `index.html` from disk won't work. Any static host serves it as-is, since every path is relative.
+Open http://localhost:8080/. The app opens on Home. Checkpoints have their own routes: `#/start` (Explore recipes), `#/adjust` (Compare a swap), `#/cook` (Cook a version) and `#/again` (Reopen a favorite). Older links still work: `#/plan` opens Explore recipes. A server is needed because the app uses ES modules; opening `index.html` from disk won't work. Any static host serves it as-is, since every path is relative.
 
 ```bash
-npm test          # engine and preservation checks (node --test)
+npm test          # engine, saved-record and preservation checks (node --test)
 npm run inventory # source inventory and pre/post comparison -> docs/SOURCE-INVENTORY.md
 ```
 
@@ -22,24 +24,27 @@ Node 20.6 or newer.
 - `sources/`: byte-for-byte copies of the original data. Never edit these.
   - `misematch/`: recipes, swaps, bundles and items from MiseMatch (git 69caec4).
   - `rozana/`: seed, demo recipes, swap library, image map and sample from the earlier Base44 prototype (formerly named Rozana, git daa9f08). The folder and record IDs keep the old name so they still match the originals.
-- `src/catalogue.js`: wraps the sources in one shape. Holds the additive demo content: the editorial lead suggestion, development holds and the editorial record.
-- `src/engine.js`: pure logic. Covers derivation (linear scaling by portions ÷ base yield), nutrition from unrounded quantities, combination checks (supported, untested, blocked), serving limits, allergen disclosures, exact ingredient matching, the one suggestion, and the "All swaps" list.
-- `src/images.js`: which photo goes where, and why. Dish photos appear only on the dish they show; onboarding and empty states use the rest.
-- `src/app.js`: journeys, screens and actions. `src/store.js` handles persistence: localStorage, then sessionStorage, then memory, with a notice at each fallback.
-- `src/batches.js`: saved versions (save, update, migrate, make again), as pure functions.
-- `docs/SOURCE-INVENTORY.md`: every record with its source, ID, publication state and where it appears in the demo.
+- `src/catalogue.js`: wraps the sources in one shape. `PUBLISHED` is the public catalogue (published recipes only). Holds the additive demo content: the editorial lead suggestion, development holds, the editorial record and the display layer (`STEP_TEXT`, `PROSE_AMOUNTS`, `NO_SWAP_SHORT`, `RELATED_DISH`).
+- `src/engine.js`: pure logic. Derivation (linear scaling by servings ÷ base yield), nutrition from unrounded quantities, combination checks (supported, untested, blocked), serving limits, allergen disclosures, exact ingredient matching, swap rows, replace options for clashing swaps, focus ranking, the one opportunity, ingredient questions and dish search.
+- `src/images.js`: which photo goes where, and why. Dish photos appear only on the dish they show.
+- `src/app.js`: tabs, screens and actions. `src/store.js` handles persistence: localStorage, then sessionStorage, then memory, with a notice at each fallback.
+- `src/batches.js`: Saved favorites (save, dedupe, copy at another size) and cooking history (log, migrate, cook again), as pure functions.
+- `docs/SOURCE-INVENTORY.md`: every record with its source, ID, publication state and where it appears.
 - `docs/EDITORIAL-NOTES.md`: display wording that differs from the sources, and why.
-- `docs/METHOD-AMOUNTS-AUDIT.md`: free-text quantities, times and ratios in method steps, for Phase 2.
+- `docs/METHOD-AMOUNTS-AUDIT.md`: free-text quantities, times and ratios in method steps.
 
 ## Behaviour notes
 
-- **Scaling.** Every quantity is scaled linearly, as the brief specifies. MiseMatch's `pan` and `taste` scaling hints are kept as cooking notes on those lines, not as different arithmetic.
-- **Estimates.** MiseMatch figures come from per-100 g fixture values, shown with the source's ±15% range. Base44 prototype figures are authored per-serving estimates with no range. Carbs aren't in MiseMatch's fixtures, and fiber isn't in the Base44 prototype's records, so both show as "Unavailable". Bone-in goat stays unknown.
-- **Suggestion.** It is shown once, at the portions decision, and only when the recipe is in its original version. The card leads with what goes into the pot for this batch and its cost in time and preparation, all taken from the comparison. "Start cooking" works without dismissing it, and that is logged as `suggestion_ignored`, not as a decline. Chana masala's "Add firm tofu" is an editorial pick (`DEMO_EDITORIAL`), still checked against the batch. Other recipes rank authored protein and fiber rules by per-portion change.
-- **Research log.** Declines, ignores, comparisons, applies, saves and cooks are logged to `state.events` in browser storage for research. They're never shown in the UI.
-- **Batches.** My batches holds saved versions: recipe, version (applied rules or authored version), planned portions, `cooked` and `cookedAt`. "Save this version" saves without cooking. "Done cooking" saves it as cooked today, or updates the record this draft already saved, so it never creates a duplicate. "Make it again" always starts a fresh record and leaves the earlier one unchanged. Saved batches are shared across journeys and survive "Restart journey". The sample batch is a fixed fixture. Older batches that recorded containers are read as cooked on the day they were saved, and their container count shows as read-only history.
-- **Packing is parked.** The packing screen and the container question are out of the MVP UI until testing shows people want them. The engine's `perShare` and container logic and their tests stay in place, unused by the UI.
-- **Cook view.** Method first: before you start (with one allergen line), then the method, then ingredients. Each `{item}` placeholder in a step shows its scaled amount, rounded as the ingredient list rounds it. Free-text amounts in steps ("about 250 ml water") don't scale yet: see `docs/METHOD-AMOUNTS-AUDIT.md`. Tapping a step marks your place, which is kept in the journey draft and restored after a refresh.
-- **Numbers and sources.** The recipe page shows a one-line estimate per portion under the portion stepper. Where the numbers come from, what they cover, testing status and photo credits live on one "About these numbers" screen, not on the main screens.
-- **Photos.** Found Pexels images. Licence page links and photographer credits are still pending in `assets/images/manifest.json`, so clear them before publishing. Web sizes (480/960) live in `assets/images/web/`. The apps load only those, never the originals.
-- **Rename.** Browser data saved under the old `rozana-demo:v1` key is read once and carried over to `app01-demo:v1`.
+- **Navigation.** Three bottom tabs: Home (recipe browser), Saved and Profile. Each tab keeps its own stack, scroll position and selection, so switching tabs or going Back returns you where you were. Tapping the current tab again returns to its first screen. Explore swaps and Preview are full-screen sheets with Close; they hide the tab bar and pin their actions to the bottom.
+- **Home.** Asks "What do you feel like cooking?" and shows chana masala with one real change underneath. "Chana masala" opens the original; "Preview tofu variation" opens the change directly. Its per-serving protein gain and whole-recipe time cost come from `compare()`. Search covers dish names, descriptions and ingredient names (with aliases) across the published catalogue.
+- **Catalogue.** Only the 10 published MiseMatch recipes are listed. The 17 Base44 prototype recipes (publication unverified or demo-only) stay in the data and still open from a saved or cooked record.
+- **Recipe screen.** Dish, current version, time and a compact Servings control first; original yield, multiplier and serving definition sit under Serving details. Then the decision: one specific opportunity, Explore swaps, Start cooking and Save recipe. Once a change is applied, its name and Undo appear and Start cooking moves to full width. Nutrition is grouped as "Estimated per serving" with one Estimate details disclosure (foods included, serving basis, source and ±15% ranges).
+- **Swaps.** Each row names the ingredient change for this batch, one outcome and its cost, and opens a preview. Apply commits; Close keeps the current recipe; Undo steps back one version at a time. When a swap clashes with one already applied (tofu and paneer), it is offered as a replacement if the result is supported, and the preview names what it replaces. General-library rules, unresolved matches (foxtail millet, black chickpeas) and development holds are never offered. Asking about an ingredient answers with the actionable swaps, a short no-substitute line (garam masala), or a link to the closer dish (lentils → masoor dal tadka).
+- **Nutrition focus.** Profile offers No preference, More protein or More fiber, saved on this device. Swaps that add at least 2 g of the focus nutrient a serving come first, with the reason. Smaller gains sit inside the estimate's range, so they don't count. Everything else stays listed. Changing focus never changes an applied or saved version.
+- **Estimates.** Figures come from per-100 g values, shown with a ±15% range and labelled illustrative wherever they appear. Carbs aren't in the MiseMatch values, and bone-in goat has no protein or energy value, so those show "Unavailable".
+- **Saved and history.** Saved holds favorites by dish, version and servings. Saving the same version at the same size twice keeps one record; "Make a different-sized copy" saves another size and leaves the first alone. Cooking history lists every cook with its date, servings and any containers. Records from the earlier one-list format are split on load: saved-but-not-cooked records move to Saved, cooked records stay in history with their original dates and yields. One example history entry is always shown.
+- **Cook view.** Method first, with scaled amounts in each step and durations in bold. Parallel work is placed where it starts (the tofu is fried while the chickpeas simmer). Audited free-text liquids scale with the batch (`PROSE_AMOUNTS`). Tapping a step keeps your place, and the Ingredients jump returns to it. After "Done cooking", packing into containers is optional; "Done" finishes without it.
+- **Research log.** Previews, applies, saves, cooks and focus changes are logged to `state.events` in browser storage for research. They're never shown in the UI.
+- **Demo controls.** On desktop the checkpoint selector sits beside the phone. Below 760 px the app fills the screen, opens on Home, and the checkpoints are tucked behind "Demo controls" under the app.
+- **Photos.** Found Pexels images. Licence page links and photographer credits are still pending in `assets/images/manifest.json`, so clear them before publishing. A base-dish photo is captioned "Photo shows the original dish" when a variation is applied.
+- **Storage.** Browser data saved under the old `rozana-demo:v1` key is read once and carried over to `app01-demo:v1`.

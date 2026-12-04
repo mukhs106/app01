@@ -5,7 +5,7 @@ Display wording in the demo that differs from the source files, and why. The sou
 ## Firm tofu vs extra-firm tofu (cm-tofu)
 
 - **Source:** the MiseMatch swap `cm-tofu` (`sources/misematch/swaps.js`) is labelled "Add firm tofu". The ingredient it adds is the catalogue item `tofu` (`sources/misematch/items.js`), named "Extra-firm tofu".
-- **Demo:** the suggestion card and the version name use the item's name: "Add 200 g extra-firm tofu to the pot", and "With extra-firm tofu" once applied. The All swaps list still shows the source label "Add firm tofu", since that's the rule's own name.
+- **Demo:** the suggestion card and the version name use the item's name: "Add 200 g extra-firm tofu to the pot", and "With extra-firm tofu" once applied. Swap rows also lead with the scaled change ("Add 200 g extra-firm tofu"). The source label "Add firm tofu" survives only in data and in the research log.
 - **Why:** the item record is the one that carries the quantity, nutrition and allergen data, so its name is the one that matches what's being estimated. The mismatch is left in the source for whoever owns MiseMatch to settle. It matters in the kitchen: firm and extra-firm tofu press and fry differently.
 - **Where:** `changeSummary` and `versionLabel` in `src/engine.js`.
 
@@ -26,7 +26,7 @@ Display wording in the demo that differs from the source files, and why. The sou
 - Measured amounts read "<amount> <item>" and drop a leading "the": "Add the {chickpeas}" becomes "Add 480 g chickpeas".
 - Counted items keep the noun and put the count in brackets, so no plural is guessed: "Add the onion (2)", "a squeeze of lemon (½)".
 - Item names in steps use the catalogue's short name, as the source steps already did.
-- Free-text amounts are never touched. They're listed in `docs/METHOD-AMOUNTS-AUDIT.md`.
+- Free-text amounts are listed in `docs/METHOD-AMOUNTS-AUDIT.md`. Only the audited liquids in `PROSE_AMOUNTS` change (see below); every other free-text amount is left as written.
 
 ## Comparison: "What you'll do differently"
 
@@ -34,6 +34,28 @@ Display wording in the demo that differs from the source files, and why. The sou
 - `effects.quantity` (e.g. "Adds 200 g tofu for 4 servings") isn't repeated there, because its numbers are written for 4 portions. The "For the whole batch" table shows the same change scaled to the batch.
 - For authored versions (Base44 prototype), changed steps don't show "Was:" text. Those versions rewrite the whole method, so pairing steps by position would show the wrong old step.
 
-## Onboarding and empty state
+## Parallel work in the method (STEP_TEXT)
 
-- The second onboarding screen ("Pack it, then see what each one holds") and the My batches empty state described packing. With packing parked they now describe cooking and keeping a version. This copy is demo-only, with no source equivalent.
+- **Source:** `cm-tofu` adds a step after s6: "Pan-fry the {tofu} in a little oil until golden, about 6 minutes, then fold it in for the last 2 minutes."
+- **Demo:** "While the chickpeas simmer, pan-fry the {tofu} in a little oil until golden, about 6 minutes. Fold it in for the last 2 minutes of simmering." The amount still comes from the placeholder. The rule's `minutesDelta` (15 min) is unchanged, so the time cost shown is the source figure, not a re-estimate.
+- **Where:** `STEP_TEXT` in `src/catalogue.js`, applied in `deriveCatalogue`.
+
+## Free-text amounts that scale (PROSE_AMOUNTS)
+
+- Rows marked "scales with batch" in `docs/METHOD-AMOUNTS-AUDIT.md` for published recipes: chana masala's "about 250 ml" water, dried chickpeas' "a cup of the cooking liquid" (240 ml), paneer butter masala's "about 60 ml" blending water and goat curry's "500 ml" hot water.
+- At the base yield the source words show unchanged. At other sizes the phrase becomes the scaled amount, rounded like the ingredient list ("about 500 ml" at 8 servings). Judgment-call times and by-eye amounts are left as written.
+
+## Ingredient questions
+
+- **Garam masala:** the source `noSwap` reason is replaced by "No suggested substitute for this blend." (`NO_SWAP_SHORT`).
+- **Lentils in chana masala:** the source `unsupported` reason is shortened and links to masoor dal tadka (`RELATED_DISH`). Paneer butter masala's chickpea note links to chana masala the same way. Other `unsupported` entries keep their source reason.
+- **Black chickpeas and foxtail millet:** these exist only as general-library rules. General rules are no longer shown, so neither appears. Dried chickpeas (an authored rule) is the only chickpea swap offered.
+
+## Rule names in running text
+
+- Add-only rules read as "Add extra-firm tofu" when named as a change (Replaces…, Undo, untested pairings), built from the catalogue item, for the same reason as the version names above.
+- "per portion" is now "per serving" throughout, to match the Servings control.
+
+## Home and empty state
+
+- The onboarding screens are gone; Home shows a real dish and a real change instead. The Saved empty state says "Nothing saved yet" with an "Explore recipes" action. This copy is demo-only, with no source equivalent.

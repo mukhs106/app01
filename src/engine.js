@@ -9,6 +9,7 @@
 
 import {
   ITEMS, AMBIGUOUS, ALLERGEN_LABEL, SWAP_LIBRARY, DEVELOPMENT_HOLDS, DEMO_EDITORIAL,
+  STEP_TEXT, PROSE_AMOUNTS, NO_SWAP_SHORT, RELATED_DISH, PUBLISHED,
   getRecipe, getSwap, getBundle, swapsFor, bundlesFor,
 } from "./catalogue.js";
 import { qty as fmtQty } from "./format.js";
@@ -127,7 +128,11 @@ function deriveCatalogue(recipe, state, factor) {
       steps.splice(ins.after === "start" ? 0 : at === -1 ? steps.length : at + 1, 0, st);
     }
   }
-  steps = steps.map((s) => ({ ...s, text: render(s.template, bySlot), cookText: renderAmounts(s.template, bySlot), originalText: s.original ? render(s.original, new Map(r.ingredients.map((i) => [i.slot, { entries: [{ itemId: i.item }] }]))) : null }));
+  // Editorial method text (STEP_TEXT) says where parallel work starts. The source text stays as `original`.
+  for (const st of steps) if (STEP_TEXT[st.id]) st.template = STEP_TEXT[st.id];
+  const prose = factor === 1 ? [] : PROSE_AMOUNTS[recipe.id] ?? [];
+  const scaleProse = (t) => prose.reduce((acc, p) => (acc.includes(p.find) ? acc.replace(p.find, p.say(fmtQty(p.ml * factor, "ml"))) : acc), t);
+  steps = steps.map((s) => ({ ...s, text: render(s.template, bySlot), cookText: scaleProse(renderAmounts(s.template, bySlot)), originalText: s.original ? render(s.original, new Map(r.ingredients.map((i) => [i.slot, { entries: [{ itemId: i.item }] }]))) : null }));
 
   const minutes = r.minutes + applied.reduce((n, s) => n + (s.minutesDelta ?? 0), 0);
   return { recipe, portions: state.portions, factor, lines, steps, applied: applied.map((s) => s.id), versionKey: null, minutes, label: versionLabel(recipe, state) };
@@ -303,7 +308,7 @@ export function servingIssues(applied, portions) {
   return applied.map(getSwap).filter((s) => s?.servingsRange && (portions < s.servingsRange[0] || portions > s.servingsRange[1]))
     .map((s) => ({
       swap: s.id,
-      reason: `${s.label} is written for ${s.servingsRange[0]} to ${s.servingsRange[1]} portions.${portions < s.servingsRange[0] && s.servingsReason ? ` ${s.servingsReason}` : ""}`,
+      reason: `${s.label} is written for ${s.servingsRange[0]} to ${s.servingsRange[1]} servings.${portions < s.servingsRange[0] && s.servingsReason ? ` ${s.servingsReason}` : ""}`,
     }));
 }
 
@@ -320,14 +325,14 @@ export function checkTarget(recipe, target) {
   if (unknown.length) return { status: "blocked", reasons: ["This change isn't available for this recipe."], untested: [] };
   const combo = comboStatus(recipe.id, target.applied);
   const qty = servingIssues(target.applied, target.portions);
-  const reasons = [...combo.blocked.map((b) => `${getSwap(b.a).label} and ${lower(getSwap(b.b).label)}: ${b.reason}`), ...qty.map((q) => q.reason)];
+  const reasons = [...combo.blocked.map((b) => `${swapName(getSwap(b.a))} and ${lower(swapName(getSwap(b.b)))}: ${b.reason}`), ...qty.map((q) => q.reason)];
   if (reasons.length) return { status: "blocked", reasons, untested: [] };
-  return { status: combo.status, reasons: [], untested: combo.untested.map((u) => `${getSwap(u.a).label} with ${lower(getSwap(u.b).label)}`) };
+  return { status: combo.status, reasons: [], untested: combo.untested.map((u) => `${swapName(getSwap(u.a))} and ${lower(swapName(getSwap(u.b)))}`) };
 }
 
 /** Target state for a comparison: a single rule added to the current version, an authored bundle, or an authored version. */
 export function targetFor(recipe, current, option) {
-  if (option.kind === "swap") return { ...current, applied: [...current.applied.filter((id) => id !== option.id), option.id] };
+  if (option.kind === "swap") return { ...current, applied: [...current.applied.filter((id) => id !== option.id && !(option.replaces ?? []).includes(id)), option.id] };
   if (option.kind === "bundle") return { ...current, applied: [...getBundle(option.id).swaps] };
   if (option.kind === "version") return { ...current, versionKey: option.id === "original" ? null : option.id };
   if (option.kind === "remove") return { ...current, applied: current.applied.filter((id) => id !== option.id) };
@@ -451,7 +456,7 @@ function outcomeText(c, min = 1) {
     if (Math.abs(d) >= min) parts.push(`about ${Math.round(Math.abs(d))} g ${d > 0 ? "more" : "less"} ${n}`);
   }
   if (!parts.length) return null;
-  const s = parts.join(" and ") + " per portion";
+  const s = parts.join(" and ") + " per serving";
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
@@ -481,9 +486,12 @@ export function changeSummary(c) {
   }
   const shown = phrases.length > 2 ? [...phrases.slice(0, 2), `${phrases.length - 2} more ingredient ${phrases.length - 2 === 1 ? "change" : "changes"}`] : phrases;
   const headline = shown.length ? shown.map((p, i) => (i ? lower(p) : p)).join("; ") : "Same ingredients, different method";
+  // Rows and the opportunity line use one phrase and count the rest.
+  const strip = (t) => t.replace(/ to the pot\b/g, "");
+  const short = phrases.length > 1 ? `${strip(phrases[0])}, plus ${phrases.length - 1} more ${phrases.length === 2 ? "change" : "changes"}` : strip(headline);
 
   const bits = [];
-  // Changes under 2 g a portion sit inside the estimate's own range, so they aren't headlined.
+  // Changes under 2 g a serving sit inside the estimate's own range, so they aren't headlined.
   const outcome = outcomeText(c, 2);
   if (outcome) bits.push(outcome);
   const dm = (c.after.minutes ?? 0) - (c.before.minutes ?? 0);
@@ -493,7 +501,7 @@ export function changeSummary(c) {
     for (const r of s.requires ?? []) bits.push(lower(r.replace(/\.$/, "")));
   }
   const detail = bits.length ? bits.map((b, i) => (i ? b : b.charAt(0).toUpperCase() + b.slice(1))).join(" · ") : null;
-  return { headline, detail };
+  return { headline, short, detail };
 }
 
 /**
@@ -585,6 +593,209 @@ export function generalRules(recipe, state) {
     out.push({ id: rule.key, label: `${rule.from.charAt(0).toUpperCase() + rule.from.slice(1)} to ${lower(rule.to)}`, reason, adds, matched: name });
   }
   return out;
+}
+
+// ------------------------------------------------------------ swap rows, focus and the one opportunity
+
+export const FOCUS_NUTRIENTS = ["protein", "fiber"];
+
+/** A rule as a change someone makes: "Add extra-firm tofu" for add-only rules, else its source label. */
+export function swapName(s) {
+  if (!s) return "";
+  return isAddOnly(s) ? `Add ${s.add.map((a) => displayName(a.item)).join(" and ")}` : s.label;
+}
+
+const slotOf = (s) => s.replace?.slot ?? s.omit ?? null;
+function clashes(a, b) {
+  if ((a.conflicts ?? []).some((c) => c.swap === b.id) || (b.conflicts ?? []).some((c) => c.swap === a.id)) return true;
+  return !!slotOf(a) && slotOf(a) === slotOf(b);
+}
+
+/**
+ * The option for one rule, given what's already applied. When adding it would clash with
+ * an applied rule (a declared conflict or the same ingredient) and dropping that rule gives
+ * a valid version, the option replaces it instead: { kind: "swap", id, replaces: [...] }.
+ */
+export function optionFor(recipe, current, swapId) {
+  const opt = { kind: "swap", id: swapId };
+  if (checkTarget(recipe, targetFor(recipe, current, opt)).status !== "blocked") return opt;
+  const s = getSwap(swapId);
+  const replaces = current.applied.filter((id) => id !== swapId && getSwap(id) && clashes(s, getSwap(id)));
+  if (!replaces.length) return opt;
+  const alt = { ...opt, replaces };
+  return checkTarget(recipe, targetFor(recipe, current, alt)).status === "blocked" ? opt : alt;
+}
+
+/** Applied rules (or the authored version) a comparison takes out of the current recipe. */
+export function replacedBy(c) {
+  const before = c.before.applied; const after = c.target.applied ?? [];
+  const names = before.filter((id) => !after.includes(id)).map((id) => swapName(getSwap(id)));
+  if (c.option.kind === "remove") return [];
+  if (c.before.versionKey && c.target.versionKey !== c.before.versionKey) names.push(c.before.label);
+  return names;
+}
+
+/** Per-serving change for one nutrient, or null when either side is unknown. */
+export function gainOf(c, n) {
+  const a = c.perA[n]?.mid; const b = c.perB[n]?.mid;
+  return a == null || b == null ? null : b - a;
+}
+
+/** Short name for the proposed side of a comparison: "With tofu" for one added item, else the version name. */
+export function proposedName(c) {
+  const added = c.newSwaps.length === 1 && isAddOnly(c.newSwaps[0]) && !replacedBy(c).length ? c.newSwaps[0].add : null;
+  if (added) return `With ${added.map((a) => shortLabel(a.item)).join(" and ")}`;
+  return c.option.kind === "remove" ? "Without it" : versionLabel(c.before.recipe, c.target);
+}
+
+function ariaFor(c) {
+  if (c.option.kind === "bundle") return `Preview the combination: ${lower(c.bundle.label)}`;
+  if (c.option.kind === "version") return `Preview ${lower(versionLabel(c.before.recipe, c.target))}`;
+  if (c.option.kind === "remove") return `Preview removing ${lower(swapName(getSwap(c.option.id)))}`;
+  const s = getSwap(c.option.id);
+  const items = (list) => list.map((w) => displayName(w.item)).join(" and ");
+  const old = replacedBy(c);
+  const prev = old.length === 1 ? getSwap(c.before.applied.find((id) => !c.target.applied.includes(id))) : null;
+  if (prev && isAddOnly(prev) && isAddOnly(s)) return `Preview replacing ${items(prev.add)} with ${items(s.add)}`;
+  if (old.length) return `Preview ${lower(swapName(s))}, replacing ${old.map(lower).join(" and ")}`;
+  if (isAddOnly(s)) return `Preview adding ${items(s.add)}`;
+  if (s.replace) return `Preview using ${items(s.replace.with)} instead of ${shortLabel(c.before.recipe.raw.ingredients.find((i) => i.slot === s.replace.slot)?.item)}`;
+  if (s.omit) return `Preview leaving out the ${shortLabel(c.before.recipe.raw.ingredients.find((i) => i.slot === s.omit)?.item)}`;
+  return `Preview ${lower(s.label)}`;
+}
+
+function minutesText(c) {
+  const dm = (c.after.minutes ?? 0) - (c.before.minutes ?? 0);
+  if (c.after.minutes == null || c.before.minutes == null || dm === 0) return null;
+  return `${Math.abs(dm)} min ${dm > 0 ? "longer" : "shorter"}`;
+}
+
+/**
+ * One row for the swap list: the ingredient change, one useful outcome and its practical
+ * cost, all from compare(). `title` is what changes in the pot for this batch.
+ */
+export function rowFor(recipe, current, option, focus = null) {
+  const c = compare(recipe, current, option);
+  const sum = changeSummary(c);
+  const gain = { protein: gainOf(c, "protein"), fiber: gainOf(c, "fiber") };
+  const old = replacedBy(c);
+  let title = sum.short;
+  if (option.kind === "bundle") title = c.bundle.label;
+  else if (option.kind === "version") title = versionLabel(recipe, c.target);
+  else if (option.kind === "swap" && old.length) {
+    const s = getSwap(option.id);
+    const prev = old.length === 1 && c.before.applied.length ? getSwap(c.before.applied.find((id) => !c.target.applied.includes(id))) : null;
+    title = prev && isAddOnly(prev) && isAddOnly(s)
+      ? `Replace ${prev.add.map((a) => shortLabel(a.item)).join(" and ")} with ${s.add.map((a) => shortLabel(a.item)).join(" and ")}`
+      : `${swapName(s)}, replacing ${old.map(lower).join(" and ")}`;
+  }
+  // Lead with the focus nutrient, then the nutrient the rule was written for, then the larger change.
+  const own = option.kind === "swap" ? getSwap(option.id).reasons : option.kind === "bundle" ? c.bundle.swaps.flatMap((id) => getSwap(id).reasons) : [];
+  const shown = (k) => gain[k] != null && Math.abs(gain[k]) >= 0.5;
+  const n = (focus && shown(focus) && gain[focus] > 0 ? focus : null)
+    ?? FOCUS_NUTRIENTS.find((k) => own.includes(k) && shown(k))
+    ?? FOCUS_NUTRIENTS.filter(shown).sort((a, b) => Math.abs(gain[b]) - Math.abs(gain[a]))[0];
+  const effects = c.newSwaps.map((s) => s.effects ?? {});
+  const outcome = n
+    ? `About ${Math.round(Math.abs(gain[n]))} g ${gain[n] > 0 ? "more" : "less"} ${n} per serving`
+    : effects.map((e) => e.texture ?? e.aroma ?? e.richness ?? e.acidity).find(Boolean) ?? (option.kind === "bundle" ? c.bundle.notes : getSwap(option.id)?.summary ?? null);
+  const cost = [minutesText(c), ...c.newSwaps.map((s) => (s.planAhead ? "plan a day ahead" : null))].filter(Boolean);
+  return {
+    option: c.option, title, outcome, cost, gain, compare: c,
+    detail: option.kind === "bundle" ? c.bundle.swaps.map((id) => swapName(getSwap(id))).join(" + ") : old.length ? sum.short : null,
+    status: c.check.status, reasons: c.check.reasons, untested: c.check.untested,
+    adds: c.disclosure.introduced.map((x) => x.family), replaces: old, aria: ariaFor(c),
+    reasonsFor: option.kind === "swap" ? getSwap(option.id).reasons : option.kind === "bundle" ? [...new Set(c.bundle.swaps.flatMap((id) => getSwap(id).reasons))] : [],
+  };
+}
+
+/**
+ * Every offerable change for the current version: single rules (with replace options
+ * where a clash can be resolved), authored combinations and authored versions, plus the
+ * rules already in use. Development holds and the general library are never offered.
+ */
+export function swapRows(recipe, current, focus = null) {
+  const singles = []; const bundles = []; const inUse = [];
+  if (recipe.model === "catalogue") {
+    for (const s of swapsFor(recipe.id)) {
+      if (current.applied.includes(s.id)) { inUse.push({ id: s.id, title: versionLabel(recipe, { ...current, applied: [s.id] }), name: swapName(s), aria: `Preview removing ${lower(swapName(s))}` }); continue; }
+      singles.push(rowFor(recipe, current, optionFor(recipe, current, s.id), focus));
+    }
+    for (const b of bundlesFor(recipe.id)) {
+      if (b.swaps.length === current.applied.length && b.swaps.every((id) => current.applied.includes(id))) continue;
+      bundles.push(rowFor(recipe, current, { kind: "bundle", id: b.id }, focus));
+    }
+  } else {
+    const vars = recipe.raw.variations ?? [];
+    vars.forEach((v, i) => {
+      const isBase = i === 0 && JSON.stringify(v.ingredients) === JSON.stringify(recipe.raw.base_ingredients);
+      if (isBase || current.versionKey === v.key) return;
+      singles.push(rowFor(recipe, current, { kind: "version", id: v.key }, focus));
+    });
+    if (current.versionKey) inUse.push({ id: "version", title: versionLabel(recipe, current), name: versionLabel(recipe, current), aria: "Preview going back to the original" });
+  }
+  return { singles, bundles, inUse };
+}
+
+/**
+ * Order for an optional nutrition focus. A row matches when it's usable and adds a known
+ * amount of the focus nutrient (at least 2 g a serving, the size of the estimate's own
+ * range). Everything else stays listed, in its authored order, under the matches.
+ */
+export function rankForFocus(rows, focus) {
+  if (!focus) return { matches: [], others: rows };
+  const matches = rows.filter((r) => r.status !== "blocked" && r.gain[focus] != null && r.gain[focus] >= 2)
+    .sort((a, b) => b.gain[focus] - a.gain[focus]);
+  return { matches, others: rows.filter((r) => !matches.includes(r)) };
+}
+
+/**
+ * The one specific opportunity shown beside the dish. No focus: the editorial lead (or
+ * the largest protein + fiber change). With a focus: the single change with the largest
+ * known gain for it. None while a change is applied, and none when nothing qualifies.
+ */
+export function opportunity(recipe, current, focus = null) {
+  if (current.applied.length || current.versionKey) return null;
+  if (!focus) {
+    const lead = leadSuggestion(recipe, current);
+    return lead ? rowFor(recipe, current, lead.option, null) : null;
+  }
+  const { singles } = swapRows(recipe, current, focus);
+  const { matches } = rankForFocus(singles.filter((r) => r.status === "supported"), focus);
+  return matches[0] ?? null;
+}
+
+/**
+ * Answer for "can I replace this ingredient?": the actionable rules for it, a short
+ * no-substitute line, or a link to a closer published dish. Unresolved general-library
+ * matches (ambiguous or unconfirmed) are never shown.
+ */
+export function ingredientAnswer(recipe, current, slot) {
+  if (recipe.model !== "catalogue") return { rows: [], notes: [], name: slot };
+  const ing = recipe.raw.ingredients.find((i) => i.slot === slot);
+  const name = ing ? shortLabel(ing.item) : slot;
+  const rows = swapsFor(recipe.id).filter((s) => slotOf(s) === slot && !current.applied.includes(s.id))
+    .map((s) => rowFor(recipe, current, optionFor(recipe, current, s.id)));
+  const notes = [];
+  const reason = recipe.raw.noSwap?.[slot];
+  if (reason) notes.push({ text: NO_SWAP_SHORT[ing?.item] ?? reason });
+  for (const u of recipe.raw.unsupported?.[slot] ?? []) {
+    const rel = RELATED_DISH[`${recipe.id}:${slot}:${u.label}`];
+    const target = rel && PUBLISHED.find((r) => r.id === rel.recipe);
+    notes.push(target ? { label: u.label, text: rel.short, link: { id: target.id, label: `Try ${lower(target.title)}` } } : { label: u.label, text: u.reason });
+  }
+  return { rows, notes, name };
+}
+
+/** Dish search over the published catalogue: every word must appear in the title, description, cuisine or an ingredient name. */
+export function searchRecipes(query, list = PUBLISHED) {
+  const words = normalizeName(query).split(" ").filter(Boolean);
+  if (!words.length) return list;
+  return list.filter((r) => {
+    const names = (r.raw.ingredients ?? []).flatMap((i) => { const it = ITEMS[i.item]; return it ? [it.name, it.short ?? "", ...(it.aliases ?? [])] : [i.item]; });
+    const hay = normalizeName([r.title, r.subtitle, r.raw.cuisine ?? "", ...names].join(" | "));
+    return words.every((w) => hay.includes(w));
+  });
 }
 
 export { getRecipe, getSwap, getBundle };

@@ -105,3 +105,50 @@ export const EDITORIAL_RECORD = [
   "Punjabi kadhi (no pakoras, MiseMatch) and Kadhi pakora (Base44 prototype seed) are separate dishes.",
   "Masoor dal tadka (MiseMatch), Masoor dal (Base44 prototype seed) and Dal tadka (live Base44, not exported) are separate dishes.",
 ];
+
+// ------------------------------------------------------------ public catalogue
+// Only records published in their source collection appear in the app's catalogue.
+// Base44 prototype seed records (publication unverified) and demo-only recipes stay
+// in RECIPE_LIST so saved records and tests can still resolve them.
+export const isPublished = (r) => !!r && r.model === "catalogue";
+export const PUBLISHED = RECIPE_LIST.filter(isPublished);
+
+// ------------------------------------------------------------ editorial display layer
+// Additive wording for the app. Each entry is listed in docs/EDITORIAL-NOTES.md.
+
+/**
+ * Method text the cook view uses in place of a source step, keyed by step ID. Used
+ * only where the source step's work happens in parallel with an earlier step, so the
+ * cook is told where it starts. Quantities still come from {slot} placeholders.
+ */
+export const STEP_TEXT = {
+  "cm-tofu-step": "While the chickpeas simmer, pan-fry the {tofu} in a little oil until golden, about 6 minutes. Fold it in for the last 2 minutes of simmering.",
+};
+
+/**
+ * Free-text liquid amounts that should grow with the batch (rows marked "scales with
+ * batch" in docs/METHOD-AMOUNTS-AUDIT.md). At the base yield the source words are
+ * shown unchanged. At any other size the phrase is replaced by the scaled amount.
+ */
+export const PROSE_AMOUNTS = {
+  "chana-masala": [
+    { find: "about 250 ml", ml: 250, say: (q) => `about ${q}` },
+    { find: "a cup of the cooking liquid", ml: 240, say: (q) => `about ${q} of the cooking liquid` },
+  ],
+  "paneer-butter-masala": [{ find: "about 60 ml", ml: 60, say: (q) => `about ${q}` }],
+  "goat-curry": [{ find: "Add 500 ml hot water", ml: 500, say: (q) => `Add ${q} hot water` }],
+};
+
+/** Short answers for ingredients someone asks to replace where none is suggested. Keyed by item ID. */
+export const NO_SWAP_SHORT = {
+  "garam-masala": "No suggested substitute for this blend.",
+};
+
+/**
+ * Swaps people ask for that make a different dish. When the closer dish is published,
+ * the app links to it instead of explaining rule precedence. Keyed "recipe:slot:label".
+ */
+export const RELATED_DISH = {
+  "chana-masala:chickpeas:Lentils": { recipe: "masoor-dal", short: "Lentils cook down into a soft dal instead of staying whole, so they make a different dish." },
+  "paneer-butter-masala:paneer:Chickpeas": { recipe: "chana-masala", short: "Chickpeas in this sauce make a different curry." },
+};

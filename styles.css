@@ -84,10 +84,13 @@ h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); outline-offse
   min-height: 100vh;
 }
 .device { display: flex; justify-content: center; padding-left: 8%; }
+/* Phone frame: 360 × 740, scaled down as a whole on short viewports. */
 .phone-scroll {
-  width: 392px;
+  --frame-h: min(740px, calc(100vh - 80px));
+  width: min(360px, calc(var(--frame-h) * 360 / 740));
   max-width: 100%;
-  height: min(844px, calc(100vh - 80px));
+  height: var(--frame-h);
+  container-type: inline-size;
   overflow-y: auto;
   overscroll-behavior: contain;
   scroll-padding-top: calc(var(--status-h) + var(--appbar-h));
@@ -103,19 +106,48 @@ h2[tabindex="-1"]:focus-visible { outline: 2px solid var(--focus); outline-offse
 /* ------------------------------------------------ rail (outside the phone) */
 .rail { position: sticky; top: 40px; color: var(--rail-ink); }
 .rail__toggle { display: none; }
-.rail__title { font-size: 13px; font-weight: 600; letter-spacing: 0.02em; color: var(--rail-muted); margin: 0 0 10px; }
-.rail__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rail__head { margin: 0 0 24px; }
+.rail__title { font-size: 20px; line-height: 1.2; font-weight: 600; color: var(--rail-ink); margin: 0 0 6px; }
+.rail__sub { font-size: 14px; color: var(--rail-muted); margin: 0; }
+/* Progress line: one dot per checkpoint; the current dot is filled, the rest outlined. */
+.rail__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; position: relative; }
+.rail__step { position: relative; }
+.rail__list::before {
+  content: ""; position: absolute; left: 16px; top: 22px; bottom: 22px; width: 2px; background: var(--rail-muted); opacity: 0.45;
+}
 .rail__item {
+  position: relative; z-index: 1; display: flex; align-items: center; gap: 12px;
   width: 100%; text-align: left; background: none; border: 0; cursor: pointer;
-  padding: 10px 12px; min-height: 44px; border-radius: 8px; font-size: 15px; color: var(--rail-ink);
+  padding: 10px 12px 10px 10px; min-height: 44px; border-radius: 8px; font-size: 15px; color: var(--rail-ink);
 }
 .rail__item:hover { background: var(--tint); }
-.rail__item[aria-current="true"] { background: var(--paper); font-weight: 600; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08); }
+.rail__dot { flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--rail-ink); background: var(--canvas); }
+.rail__item[aria-current="step"] { font-weight: 600; }
+.rail__item[aria-current="step"] .rail__dot { background: var(--rail-ink); }
 .rail__restart {
-  margin-top: 12px; background: none; border: 0; padding: 10px 12px; min-height: 44px; cursor: pointer;
-  font-size: 14px; color: var(--rail-ink); text-decoration: underline; text-underline-offset: 3px;
+  margin-top: 28px; width: 100%; min-height: 44px; padding: 10px 14px; cursor: pointer;
+  background: none; border: 1px solid var(--rail-ink); border-radius: 10px; font-size: 14px; font-weight: 500; color: var(--rail-ink);
 }
+.rail__restart:hover { background: var(--tint); }
 .rail__note { font-size: 13px; color: var(--rail-muted); margin: 8px 12px 0; }
+
+/* ------------------------------------------------ intro (onboarding): one layout for all three screens */
+.app--onboard { background: #FFFFFF; color: #111111; --ink: #111111; --paper: #FFFFFF; --muted: #5E5E5E; --icon-filter: none; --icon-filter-on-ink: invert(1); --focus: #111111; }
+.app--onboard .statusbar { background: #FFFFFF; }
+.onboard { flex: 1; display: flex; flex-direction: column; padding: 0 var(--inset) calc(20px + env(safe-area-inset-bottom)); min-height: 0; }
+.onboard__top { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.onboard__step { font-size: 13px; color: var(--muted); margin: 0; }
+.onboard__top .btn--link { padding-right: 0; }
+/* Same image box on every screen: a clean cutout on white, contained, never cropped. */
+.onboard__media { flex: none; margin: 4px 0 16px; height: min(240px, 60cqw, 30vh); background: #FFFFFF; overflow: hidden; }
+.onboard__media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.onboard__text .h1 { font-size: 26px; margin-bottom: 10px; }
+.onboard__copy { margin: 0; color: var(--muted); }
+.swap-card { display: grid; gap: 6px; margin: 4px 0 14px; padding: 12px 16px; border-radius: 12px; background: #111111; color: #FFFFFF; }
+.swap-card__dish { font-size: 13px; opacity: 0.8; }
+.swap-card .feature__try-sub { color: #FFFFFF; opacity: 0.85; }
+.onboard__cta { margin-top: auto; padding-top: 20px; display: grid; }
+.onboard__cta .btn { width: 100%; }
 
 /* ------------------------------------------------ app bar, screens */
 /* Status-bar inset: every screen starts below it, and it stays put while the screen scrolls. */
@@ -426,7 +458,7 @@ img { max-width: 100%; }
   }
   .rail__inner { display: none; }
   .rail__inner.is-open { display: block; }
-  .rail__list { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px; }
+  .rail__head { margin-top: 8px; }
 }
 @media (max-width: 379px) {
   :root { --inset: 16px; }

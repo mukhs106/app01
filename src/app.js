@@ -30,12 +30,14 @@ function openPortions(r, over = {}) {
   return ok ? p : r.servings;
 }
 const JOURNEYS = [
-  { id: "start", label: "Explore recipes", seed: () => ({ tab: "home" }) },
-  { id: "adjust", label: "Compare a swap", seed: () => ({ tab: "home", stacks: { home: [root("home"), recipeEntry(FEATURE.recipeId), { screen: "preview", option: { kind: "swap", id: FEATURE.swapId } }] } }) },
-  { id: "cook", label: "Cook a version", seed: () => ({ tab: "home", stacks: { home: [root("home"), recipeEntry(FEATURE.recipeId, { applied: [FEATURE.swapId] }), { screen: "cook", cookStep: null, cookJumped: false, logged: {} }] } }) },
-  { id: "again", label: "Reopen a favorite", seed: () => ({ tab: "saved" }) },
+  { id: "start", label: "Find a dish", seed: () => ({ tab: "home" }) },
+  { id: "adjust", label: "See what a swap changes", seed: () => ({ tab: "home", stacks: { home: [root("home"), recipeEntry(FEATURE.recipeId), { screen: "preview", option: { kind: "swap", id: FEATURE.swapId } }] } }) },
+  { id: "cook", label: "Cook your version", seed: () => ({ tab: "home", stacks: { home: [root("home"), recipeEntry(FEATURE.recipeId, { applied: [FEATURE.swapId] }), { screen: "cook", cookStep: null, cookJumped: false, logged: {} }] } }) },
+  { id: "again", label: "Come back to it", seed: () => ({ tab: "saved" }) },
 ];
-const ALIASES = { plan: "start", explore: "start", compare: "adjust", reopen: "again" };
+// #/home is where #/start lands once the intro is done; it never opens the intro.
+const ALIASES = { home: "start", plan: "start", explore: "start", compare: "adjust", reopen: "again" };
+const rawHash = (h) => String(h).replace(/^#\/?/, "");
 const TABS = [
   { id: "home", label: "Home", icon: "book" },
   { id: "saved", label: "Saved", icon: "bookmark", active: "bookmark-filled" },
@@ -64,7 +66,7 @@ const SAMPLE_BATCH = {
 
 let state = (() => {
   const loaded = load();
-  const base = { v: 2, current: "start", drafts: {}, batches: [], saved: [], focus: "none", flags: [], defaultServings: null, theme: "system", events: [] };
+  const base = { v: 2, current: "start", onboarded: false, drafts: {}, batches: [], saved: [], focus: "none", flags: [], defaultServings: null, theme: "system", events: [] };
   if (!loaded || (loaded.v !== 1 && loaded.v !== 2)) return base;
   const split = splitRecords({ batches: loaded.batches ?? [], saved: loaded.saved ?? [] });
   return {
@@ -79,10 +81,13 @@ let state = (() => {
 })();
 const hashId = (h) => { const id = String(h).replace(/^#\/?/, ""); return JOURNEYS.some((j) => j.id === id) ? id : ALIASES[id] ?? null; };
 const isMobile = () => window.matchMedia("(max-width: 760px)").matches;
+// Intro: shown on a first visit (with no other checkpoint in the link), and whenever #/start opens.
+let onboardStep = null;
 {
   const fromHash = hashId(location.hash);
   if (fromHash) state.current = fromHash;
-  else if (isMobile()) { state.current = "start"; draft().tab = "home"; }
+  else if (isMobile() || !state.onboarded) { state.current = "start"; draft().tab = "home"; }
+  if (rawHash(location.hash) === "start" || (!fromHash && !state.onboarded)) onboardStep = 0;
 }
 
 let storageNotice = null;
@@ -143,12 +148,24 @@ function pop() { if (stack().length > 1) popTo(stack().length - 2); }
 // ------------------------------------------------------------ actions
 
 const actions = {
-  journey(id) {
+  /** Open a checkpoint. "Find a dish" from the rail (or #/start) opens the intro; #/home goes straight to Home. */
+  journey(id, intro = id === "start") {
     if (!JOURNEYS.some((j) => j.id === id)) return;
     leave();
     state.current = id;
-    nav = { kind: "return" };
-    history.replaceState(null, "", `#/${id}`);
+    onboardStep = intro ? 0 : null;
+    nav = intro ? { kind: "push", keepRail: true } : { kind: "return" };
+    history.replaceState(null, "", intro || id !== "start" ? `#/${id}` : "#/home");
+  },
+  intro() { onboardStep = 0; logEvent("intro_reopened"); },
+  onboardNext() { onboardStep = Math.min(ONBOARDING.length - 1, (onboardStep ?? 0) + 1); },
+  onboardDone(how = "done") {
+    state.onboarded = true;
+    onboardStep = null;
+    logEvent("intro_" + how);
+    const d = draft();
+    d.tab = "home"; d.stacks.home = [root("home")];
+    if (state.current === "start") history.replaceState(null, "", "#/home");
   },
   restart() {
     state.drafts[state.current] = seedDraft(state.current);
@@ -520,12 +537,16 @@ function recipeRow(r) {
 }
 
 /** "Try a swap": the dish, then two clear actions. Every figure comes from compare(). */
-function featured() {
+function featureSwap() {
   const recipe = getRecipe(FEATURE.recipeId);
   const c = compare(recipe, original(recipe), { kind: "swap", id: FEATURE.swapId });
   const gain = gainOf(c, "protein");
   const dm = (c.after.minutes ?? 0) - (c.before.minutes ?? 0);
   const parts = [gain != null ? `${gain >= 0 ? "+" : "−"}${Math.abs(Math.round(gain))} g protein` : null, dm ? `${dm > 0 ? "+" : "−"}${Math.abs(dm)} min` : null].filter(Boolean);
+  return { recipe, c, parts, cta: `Preview ${lowerFirst(proposedName(c))}` };
+}
+function featured() {
+  const { recipe, c, parts, cta } = featureSwap();
   const had = new Set(flaggedIn(c.before, state.flags).map((h) => h.key));
   const flags = flaggedIn(c.after, state.flags).filter((h) => !had.has(h.key));
   const adds = c.disclosure.introduced.map((x) => x.family);
@@ -539,11 +560,45 @@ function featured() {
     <div class="feature__actions">
       ${btn("Cook the original", "cookFeatured", { kind: "secondary", ic: "pot" })}
       <button type="button" class="btn btn--primary btn--with-icon" data-action="previewFeatured" data-args="[]" aria-describedby="feature-fine">
-        <span class="feature__try"><span class="feature__try-main">Preview ${esc(lowerFirst(proposedName(c)))}</span>${parts.length ? `<span class="feature__try-sub">${esc(parts.join(" · "))}</span>` : ""}</span>${icon("next")}
+        <span class="feature__try"><span class="feature__try-main">${esc(cta)}</span>${parts.length ? `<span class="feature__try-sub">${esc(parts.join(" · "))}</span>` : ""}</span>${icon("next")}
       </button>
     </div>
     <p class="feature__fine" id="feature-fine">${flags.length ? `<span class="flag">Adds ${esc(flagNames(flags))}, which you flag. Check the label.</span> ` : ""}Per serving, illustrative estimate${adds.length && !flags.length ? ` · adds ${esc(adds.join(", "))}` : ""} · time for the whole recipe</p>
   </section>`;
+}
+
+// ------------------------------------------------------------ Intro (onboarding)
+
+const ONBOARDING = [
+  { img: { file: "thali-no-bg-01", ext: "webp", alt: "A steel thali with curries, roti, rice and raita" },
+    title: "Your favourite Indian dishes, your way", copy: "Chana masala, dal, paneer and more, written clearly and scaled to your table." },
+  { img: { file: "butter-paneer-cutout-01", ext: "webp", alt: "Paneer butter masala in a bowl" },
+    title: "See what a swap really changes", swap: true, copy: "Pick a dish → preview a swap → apply it or keep the original." },
+  { img: { file: "idli-no-bg-01", ext: "webp", alt: "Idli on a plate" },
+    title: "Save the version you love", copy: "Cook it again at any size.", cta: "Start exploring" },
+];
+
+function screenOnboard() {
+  const i = Math.min(ONBOARDING.length - 1, Math.max(0, onboardStep ?? 0));
+  const s = ONBOARDING[i];
+  const last = i === ONBOARDING.length - 1;
+  const f = s.swap ? featureSwap() : null;
+  return `<div class="onboard">
+    <div class="onboard__top">
+      <p class="onboard__step" aria-live="polite">${i + 1} of ${ONBOARDING.length}</p>
+      ${last ? "<span></span>" : btn("Skip", "onboardDone", { kind: "link", a: ["skipped"] })}
+    </div>
+    <figure class="onboard__media">${photo(s.img, { eager: true, sizes: "(max-width: 420px) 80vw, 300px" })}</figure>
+    <div class="onboard__text">
+      <h1 class="h1" tabindex="-1">${esc(s.title)}</h1>
+      ${f ? `<div class="swap-card" role="group" aria-label="Example swap from Home">
+          <span class="swap-card__dish">Try a swap · ${esc(f.recipe.title)}</span>
+          <span class="feature__try"><span class="feature__try-main">${esc(f.cta)}</span><span class="feature__try-sub">${esc(f.parts.join(" · "))}</span></span>
+        </div>` : ""}
+      <p class="onboard__copy">${esc(s.copy)}</p>
+    </div>
+    <div class="onboard__cta">${last ? btn(s.cta, "onboardDone", { kind: "primary", a: ["done"] }) : btn("Next", "onboardNext", { kind: "primary" })}</div>
+  </div>`;
 }
 
 function screenHome(e) {
@@ -1069,6 +1124,7 @@ function screenProfile() {
         ${row("How swaps and estimates work", "about")}
         ${row("Always check labels", "labels")}
         ${row("Photo credits", "credits")}
+        ${row("See intro again", "intro")}
       </ul>
     </section>
   </div>`;
@@ -1130,11 +1186,14 @@ function tabbar() {
 function rail() {
   return `<button type="button" class="rail__toggle" data-action="railToggle" data-args="[]" aria-expanded="${railOpen}" aria-controls="rail-inner">Demo controls</button>
   <div class="rail__inner${railOpen ? " is-open" : ""}" id="rail-inner">
-    <h2 class="rail__title">Checkpoints</h2>
-    <ul class="rail__list">${JOURNEYS.map((j) => `<li><button type="button" class="rail__item" data-action="journey" data-args="${args([j.id])}" ${j.id === state.current ? 'aria-current="true"' : ""}>${esc(j.label)}</button></li>`).join("")}</ul>
-    <button type="button" class="rail__restart" data-action="restart" data-args="[]">Restart this checkpoint</button>
+    <div class="rail__head">
+      <h2 class="rail__title">Walk through app 01</h2>
+      <p class="rail__sub">Four moments, from choosing a dish to cooking it again.</p>
+    </div>
+    <ol class="rail__list">${JOURNEYS.map((j, i) => `<li class="rail__step${j.id === state.current ? " is-current" : ""}"><button type="button" class="rail__item" data-action="journey" data-args="${args([j.id])}" ${j.id === state.current ? 'aria-current="step"' : ""}><span class="rail__dot" aria-hidden="true"></span><span class="visually-hidden">Step ${i + 1}: </span>${esc(j.label)}</button></li>`).join("")}</ol>
     ${flashRail ? `<p class="rail__note" role="status">${esc(flashRail)}</p>` : ""}
     ${storageNotice ? `<p class="rail__note" role="alert">${esc(storageNotice)}</p>` : ""}
+    <button type="button" class="rail__restart" data-action="restart" data-args="[]">Restart this checkpoint</button>
   </div>`;
 }
 
@@ -1161,7 +1220,9 @@ function render() {
 
   const modal = MODAL.has(e.screen);
   applyTheme();
-  phoneEl.innerHTML = `<div class="app${modal ? " app--modal" : ""}" data-screen="${e.screen}"><div class="statusbar" aria-hidden="true"></div>${SCREENS[e.screen](e)}${modal ? "" : tabbar()}</div>`;
+  phoneEl.innerHTML = onboardStep != null
+    ? `<div class="app app--onboard" data-screen="onboard"><div class="statusbar" aria-hidden="true"></div>${screenOnboard()}</div>`
+    : `<div class="app${modal ? " app--modal" : ""}" data-screen="${e.screen}"><div class="statusbar" aria-hidden="true"></div>${SCREENS[e.screen](e)}${modal ? "" : tabbar()}</div>`;
   persist();
   railEl.innerHTML = rail();
 
@@ -1265,10 +1326,11 @@ document.addEventListener("keydown", (ev) => {
 
 window.addEventListener("hashchange", () => {
   const id = hashId(location.hash);
-  if (id && id !== state.current) { actions.journey(id); render(); }
+  if (rawHash(location.hash) === "start" && onboardStep == null) { actions.journey("start"); render(); return; }
+  if (id && id !== state.current) { actions.journey(id, false); render(); }
 });
 
-history.replaceState(null, "", `#/${state.current}`);
+history.replaceState(null, "", onboardStep == null && state.current === "start" ? "#/home" : `#/${state.current}`);
 render();
 
 // Exposed for verification only; not used by the UI.

@@ -1,20 +1,23 @@
-// Photos used in the app, and the job each one does. Every photo is a found
-// Pexels image (see assets/images/manifest.json); credits are still pending.
-// A photo appears only where it helps someone recognise a dish or understand
-// a step. Recipes without a matching photo show none: no placeholders.
+// Photos used in the app, and the job each one does. Dish photos are found Pexels
+// and Unsplash images; ingredient photos are Unsplash images (see
+// assets/images/manifest.json and the Photo credits screen).
+// A photo appears only where it helps someone recognise a dish or an ingredient.
+// Recipes without a matching photo show none: no placeholders.
+// `pos` is the CSS object-position that keeps the food in the middle of any crop.
 
 const WEB = "./assets/images/web/";
+const ING = "./assets/images/ingredients/";
 
 /** Dish photos, keyed by recipe ID. Only dishes the photo actually shows. */
 export const DISH_PHOTOS = {
-  "chana-masala": { file: "channa-masala-01", ext: "jpg", alt: "Chana masala with rice and coriander" },
-  "chana-palak": { file: "palak-channa-01", ext: "jpg", alt: "Chana palak in a steel bowl, with roti" },
-  "paneer-butter-masala": { file: "butter-paneer-01", ext: "jpg", alt: "Paneer butter masala in a white bowl" },
-  "punjabi-kadhi": { file: "punjabi-kadhi-01", ext: "jpg", alt: "Kadhi in a stone bowl with a ladle" },
-  "pav-bhaji": { file: "pav-bhaji-01", ext: "jpg", alt: "Pav bhaji with buttered rolls, onion and lemon" },
-  "aloo-paratha": { file: "paratha-01", ext: "jpg", alt: "Stacked parathas beside a glass of chai" },
-  "goat-curry": { file: "mutton-curry-rice-01", ext: "jpg", alt: "Mutton curry beside a bowl of rice" },
-  "masala-chai": { file: "chai-01", ext: "jpg", alt: "Masala chai in clay cups, with fresh ginger" },
+  "chana-masala": { file: "channa-masala-01", ext: "jpg", pos: "58% 50%", alt: "Chana masala with rice and coriander" },
+  "chana-palak": { file: "chana-palak-02", ext: "jpg", pos: "45% 62%", alt: "Spinach and chickpeas in a cast-iron pan, with rice and flatbread" },
+  "paneer-butter-masala": { file: "butter-paneer-01", ext: "jpg", pos: "57% 38%", alt: "Paneer butter masala in a steel bowl" },
+  "punjabi-kadhi": { file: "punjabi-kadhi-02", ext: "jpg", pos: "64% 42%", alt: "Kadhi in a black bowl, with rice and cucumber" },
+  "pav-bhaji": { file: "pav-bhaji-01", ext: "jpg", pos: "42% 62%", alt: "Pav bhaji with buttered rolls, onion and lemon" },
+  "aloo-paratha": { file: "aloo-paratha-02", ext: "jpg", pos: "50% 38%", alt: "Stacked aloo parathas on a white plate" },
+  "goat-curry": { file: "mutton-curry-rice-01", ext: "jpg", pos: "50% 45%", alt: "Mutton curry beside a bowl of rice" },
+  "masala-chai": { file: "chai-01", ext: "jpg", pos: "50% 45%", alt: "Masala chai in clay cups, with fresh ginger" },
 };
 
 /** Onboarding and empty states: photos that explain a step, not a dish. */
@@ -25,40 +28,74 @@ export const STORY_PHOTOS = {
   batches: { file: "spices-06", ext: "jpg", alt: "" }, // decorative in the empty state: the text carries the meaning
 };
 
-export const PHOTO_CREDIT = "Photos from Pexels, used under the Pexels licence. Photographer credits are still to be recorded.";
+export const PHOTO_CREDIT = "Dish photos from Pexels and Unsplash; ingredient photos from Unsplash. All are free to use under their licences.";
 
 /**
- * <img> markup with 480/960 sources. `sizes` defaults to the phone's width.
- * @param {{file:string, ext:string, alt:string}} p
+ * <img> markup with two sources. Dish photos come in 480/960; ingredient photos in 160/320.
+ * @param {{file:string, ext:string, alt:string, pos?:string, dir?:string, w?:[number, number]}} p
  */
 export function photo(p, { cls = "", sizes = "(max-width: 420px) 100vw, 392px", eager = false } = {}) {
   if (!p) return "";
-  const src = (w) => `${WEB}${p.file}-${w}.${p.ext}`;
-  return `<img class="${cls}" src="${src(480)}" srcset="${src(480)} 480w, ${src(960)} 960w" sizes="${sizes}" alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
+  const [a, b] = p.w ?? [480, 960];
+  const src = (w) => `${p.dir ?? WEB}${p.file}-${w}.${p.ext}`;
+  const style = p.pos ? ` style="object-position:${p.pos}"` : "";
+  return `<img class="${cls}" src="${src(a)}" srcset="${src(a)} ${a}w, ${src(b)} ${b}w" sizes="${sizes}" alt="${p.alt.replace(/"/g, "&quot;")}"${style} ${eager ? "" : 'loading="lazy"'} decoding="async">`;
 }
 
 export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
 
 // ------------------------------------------------------------ ingredient images
-// One place for ingredient pictures. Swap rows show a 44px circle: a local photo
-// when one is listed here, otherwise a monochrome placeholder with the ingredient's
-// initial. Only local files belong in this map. The Base44 prototype's remote image
-// URLs (sources/rozana/ingredientImages.js) are never loaded.
+// One place for ingredient pictures: a circle with a local photo when one is listed
+// here, otherwise a monochrome placeholder with the ingredient's initial. Only local
+// files belong in this map. The Base44 prototype's remote image URLs
+// (sources/rozana/ingredientImages.js) are never loaded.
 
-/** Local ingredient photos, keyed by item ID from sources/misematch/items.js. None recorded yet. */
-export const INGREDIENT_PHOTOS = {
-  // "tofu": { file: "tofu-01", ext: "jpg" },
-};
+const ING_CREDITS = [
+  ["tofu", "Kamala Bright", "a-pile-of-tofu-cubes-sitting-on-top-of-a-cutting-board-SGSJOJcEIL8"],
+  ["paneer", "Rajesh Kavasseri", "white-and-black-square-shape-on-brown-wooden-table-fPQCj3f3kRc"],
+  ["canned-tomatoes", "stephan de MARANTHI", "tomato-sauce-being-stirred-with-a-wooden-spoon-GDn4iLAJijo"],
+  ["dried-chickpeas", "engin akyurt", "a-close-up-of-a-bunch-of-brown-and-black-speckles-DPB7dwhnV5I"],
+  ["ground-ginger", "David Gabrielyan", "brown-powder-on-white-surface-rzrfWXiEWVc"],
+  ["spinach-frozen", "chiara conti", "green-leaves-4TY1uOJ5LG4"],
+  ["spinach-fresh", "Shutter Sphere Collective", "fresh-green-spinach-leaves-6AAptb2kBak"],
+  ["kale", "Deborah Rainford", "green-leaves-in-macro-lens-3uJcymbLnYA"],
+  ["fresh-tomatoes", "engin akyurt", "red-tomatoes-on-brown-wooden-table-eb26eV-ys_k"],
+  ["frozen-peas", "Artie Kostenko", "green-round-fruits-in-close-up-photography-Sgnhru4-z78"],
+  ["brown-basmati", "Utsman Media", "a-close-up-of-a-pile-of-brown-rice-tyVcPQfncrg"],
+  ["eggs", "Erol Ahmed", "brown-chicken-eggs-in-carton-leOh1CzRZVQ"],
+  ["moong-dal", "Jaspreet Kalsi", "a-close-up-of-a-pile-of-yellow-corn-fG-hTySl7kI"],
+  ["red-lentils", "Łukasz Rawa", "brown-and-black-dried-leaves-HoEYJxkVJk8"],
+  ["neutral-oil", "jonathan ocampo", "oil-dispenser-bottle-iCgfwfqgdzo"],
+  ["coconut-milk", "Tijana Drndarski", "white-round-cake-with-white-cream-on-brown-wooden-round-tray-BNZrKnocA3c"],
+  ["oat-milk", "Eiliv Aceron", "person-pours-milk-into-glass-_8bnn1GqX70"],
+  ["soy-milk", "Mae Mu", "white-powder-in-bowl-3d4VRbKaYBE"],
+  ["sunflower-seeds", "Łukasz Rawa", "brown-and-black-dried-leaves-NDro8tjU4e0"],
+  ["cashews", "Kischmisch", "a-pile-of-cashews-sitting-on-top-of-a-table-Su__nb7MsEo"],
+  ["lamb-bone-in", "Usman Yousaf", "raw-meat-on-blue-ceramic-bowl-eOktYr3tAMo"],
+];
+
+/** Local ingredient photos, keyed by item ID from sources/misematch/items.js. Square crops. */
+export const INGREDIENT_PHOTOS = Object.fromEntries(ING_CREDITS.map(([id]) => [id, { file: id, ext: "jpg", dir: ING, w: [160, 320], alt: "" }]));
+
+/** Every credited photo, for the credits screen. */
+export const PHOTO_CREDITS = [
+  { what: "Chana palak", recipe: "chana-palak", by: "Jannis Brandt", source: "Unsplash", url: "https://unsplash.com/photos/green-vegetables-and-cooked-rice-in-black-frying-pan-kFOjJHCcuKo" },
+  { what: "Aloo paratha", recipe: "aloo-paratha", by: "Rimsha Noor", source: "Unsplash", url: "https://unsplash.com/photos/a-plate-of-flat-bread-on-a-wooden-table-uOcFC1NH5h0" },
+  { what: "Punjabi kadhi", recipe: "punjabi-kadhi", by: "fuseviews", source: "Unsplash", url: "https://unsplash.com/photos/a-plate-of-food-with-rice-cucumbers-and-sauce-5ecB_FyJrk0" },
+  ...ING_CREDITS.map(([id, by, slug]) => ({ what: id, by, source: "Unsplash", url: `https://unsplash.com/photos/${slug}`, item: id })),
+];
 
 /**
- * 44px circle for an ingredient: a local photo if one exists, else its initial.
- * Always decorative: the row's text names the ingredient.
+ * Circle for an ingredient: a local photo if one exists, else its initial.
+ * Always decorative: the text beside it names the ingredient.
  * @param {string|null} itemId
  * @param {string} name readable name, used for the initial
+ * @param {{size?: "sm"|"md"}} [o]
  */
-export function ingredientAvatar(itemId, name) {
+export function ingredientAvatar(itemId, name, { size = "md" } = {}) {
   const p = itemId ? INGREDIENT_PHOTOS[itemId] : null;
-  if (p) return `<span class="avatar" aria-hidden="true">${photo({ ...p, alt: "" }, { sizes: "44px" })}</span>`;
+  const cls = `avatar${size === "sm" ? " avatar--sm" : ""}`;
+  if (p) return `<span class="${cls}" aria-hidden="true">${photo(p, { sizes: size === "sm" ? "32px" : "44px" })}</span>`;
   const initial = String(name ?? "").trim().charAt(0).toUpperCase() || "·";
-  return `<span class="avatar avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
+  return `<span class="${cls} avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
 }

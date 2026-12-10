@@ -656,7 +656,7 @@ function recipeRow(r) {
   const p = dishPhoto(r.id);
   return `<li><button type="button" class="row${p ? " row--thumb" : ""}" data-action="open" data-args="${args([r.id])}">
     <span class="row__text"><span class="row__title">${esc(r.title)}</span><span class="row__sub">${esc(r.subtitle)}</span>${metaLine(r.minutes, openPortions(r))}${cardFlag(r, original(r))}</span>
-    ${p ? `<span class="thumb" data-initial="${ini(r.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
+    ${p ? `<span class="thumb" data-initial="${ini(r.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : `<span class="thumb is-missing" data-initial="${ini(r.title)}" aria-hidden="true"></span>`}
   </button></li>`;
 }
 
@@ -670,11 +670,12 @@ function recPills(it) {
     const ing = swapIngredient(it.recipe, it.option, it.version ?? "");
     // The change in plain words, as the recipe's Adapt card lists it, not the version's written name.
     const lines = changeLines(it.recipe, compare(it.recipe, { portions: it.portions, applied: [], versionKey: null }, it.option));
-    const what = it.adapted ? `Can be made without ${flagNames(it.flagged)}` : `${lines[0].text}${lines.length > 1 ? `, plus ${plural(lines.length - 1, "more change", "more changes")}` : ""}`;
-    const pic = it.adapted ? ing : { id: lines[0].item ?? ing.id, name: lines[0].item ? shortLabel(lines[0].item) : ing.name };
+    const what = it.adapted ? `Can be made without ${flagNames(it.flagged)}` : `${lines[0].text}${lines.length > 1 ? ` · ${lines.length - 1} more` : ""}`;
+    // The photo is what goes in (tofu), never what's left out: a paneer photo beside "without dairy" contradicts the words.
+    const pic = { id: lines[0].item ?? ing.id, name: lines[0].item ? shortLabel(lines[0].item) : ing.name };
     pills.push(`<span class="pill pill--change">${ingredientAvatar(pic.id, pic.name, { size: "xs" })}<span>${esc(what)}</span></span>`);
   }
-  for (const m of it.met ?? []) pills.push(`<span class="pill pill--good">${icon(GOAL_ICON[m.goal.id], "icon pill__icon")}${esc(goalText(m))}</span>`);
+  for (const m of it.met ?? []) pills.push(`<span class="pill pill--good">${esc(goalText(m))}</span>`);
   if (!it.met?.length && state.goals.length && it.value != null) {
     const g = toGoals(state.goals)[0];
     pills.push(`<span class="pill">≈${esc(g.unit === "kcal" ? String(Math.round(it.value / 10) * 10) : String(Math.round(it.value)))} ${esc(g.unit === "min" ? "min" : g.unit === "kcal" ? "kcal" : `g ${g.key}`)}</span>`);
@@ -687,14 +688,14 @@ function recItem(it, i, lead) {
   const p = dishPhoto(it.recipe.id);
   const big = lead && p;
   const personal = rec_personalised();
-  return `<li><button type="button" class="rec${big ? " rec--lead" : p ? " rec--thumb" : ""}" data-action="openRec" data-args="${args([i])}">
+  return `<li><button type="button" class="rec${big ? " rec--lead" : " rec--thumb"}" data-action="openRec" data-args="${args([i])}">
     ${big ? `<span class="media media--wide" data-initial="${ini(it.recipe.title)}">${photo({ ...p, alt: "" }, { eager: true })}</span>` : ""}
     <span class="rec__text">
       <span class="rec__title">${esc(it.recipe.title)}</span>
       ${personal ? recPills(it) : `<span class="rec__why">${esc(it.recipe.subtitle)}</span>`}
       ${metaLine(it.minutes, it.portions)}
     </span>
-    ${!big && p ? `<span class="thumb" data-initial="${ini(it.recipe.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
+    ${big ? "" : p ? `<span class="thumb" data-initial="${ini(it.recipe.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : `<span class="thumb is-missing" data-initial="${ini(it.recipe.title)}" aria-hidden="true"></span>`}
   </button></li>`;
 }
 
@@ -936,17 +937,17 @@ function changeFacts(c, focus) {
   const met = goalsMet(c, focus);
   const dm = c.after.minutes != null && c.before.minutes != null ? c.after.minutes - c.before.minutes : null;
   const avoided = (family) => state.flags.some((k) => ALLERGEN_FAMILIES.find((f) => f.key === k)?.label === family);
-  let gains = met.filter((m) => m.goal.id !== "quicker" || !dm).map((m) => ({ ic: GOAL_ICON[m.goal.id], text: goalText(m) }));
-  if (met.some((m) => m.goal.id === "quicker")) gains.push({ ic: "clock", text: `${Math.abs(dm)} min quicker` });
+  let gains = met.filter((m) => m.goal.id !== "quicker" || !dm).map((m) => ({ text: goalText(m) }));
+  if (met.some((m) => m.goal.id === "quicker")) gains.push({ text: `${Math.abs(dm)} min quicker` });
   if (!met.length) {
     const n = ["protein", "fiber"].filter((k) => (gainOf(c, k) ?? 0) >= 0.5).sort((a, b) => gainOf(c, b) - gainOf(c, a))[0];
-    if (n) gains = [{ ic: GOAL_ICON[n], text: `${delta(gainOf(c, n), "g")} ${n}` }];
+    if (n) gains = [{ text: `${delta(gainOf(c, n), "g")} ${n}` }];
   }
   const costs = [
     dm > 0 ? { ic: "clock", text: `${dm} min longer` } : null,
     dm < 0 && !met.some((m) => m.goal.id === "quicker") ? { ic: "clock", text: `${-dm} min quicker` } : null,
     ...c.newSwaps.filter((s) => s.planAhead).slice(0, 1).map(() => ({ ic: "info", text: "Plan a day ahead" })),
-    ...c.disclosure.introduced.map((x) => ({ ic: "info", text: `Adds ${x.family}`, flag: true, warn: avoided(x.family) })),
+    ...c.disclosure.introduced.map((x) => ({ text: `Adds ${x.family}`, flag: true, warn: avoided(x.family) })),
   ].filter(Boolean);
   return { met, gains, costs };
 }

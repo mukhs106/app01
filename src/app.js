@@ -581,9 +581,21 @@ function flagCallout(derived) {
 }
 
 /** The ingredient a change is about, for its circle: the item it adds, swaps in or leaves out. */
+/** For a photo only: the catalogue ingredient named first in a title, like paneer in "Use 600 g paneer instead of 400 g". */
+function itemNamedIn(title) {
+  const t = ` ${String(title ?? "").toLowerCase().replace(/[^a-z ]/g, " ")} `;
+  let best = null, at = Infinity;
+  for (const [id, it] of Object.entries(ITEMS)) for (const n of [it.short, it.name.split(/[,(]/)[0].trim()]) {
+    const i = n ? t.indexOf(` ${n.toLowerCase()} `) : -1;
+    if (i >= 0 && (i < at || (i === at && n.length > (best?.n.length ?? 0)))) { at = i; best = { id, n }; }
+  }
+  return best?.id ?? null;
+}
+
 function swapIngredient(recipe, option, fallback) {
   const s = option.kind === "bundle" ? getSwap(getBundle(option.id)?.swaps?.[0]) : option.kind === "swap" || option.kind === "remove" ? getSwap(option.id) : null;
-  const item = s ? s.add?.[0]?.item ?? s.replace?.with?.[0]?.item ?? recipe.raw.ingredients?.find((i) => i.slot === s.omit)?.item ?? null : null;
+  const item = (s ? s.add?.[0]?.item ?? s.replace?.with?.[0]?.item ?? recipe.raw.ingredients?.find((i) => i.slot === s.omit)?.item ?? null : null)
+    ?? itemNamedIn(fallback);
   return { id: item, name: item ? ITEMS[item]?.short ?? ITEMS[item]?.name ?? item : fallback };
 }
 
@@ -1274,7 +1286,10 @@ const TERM_SUGGESTIONS = [...new Set(Object.values(ITEMS).map((it) => (it.short 
 /** The catalogue item a typed ingredient names, for its photo; null when none matches. */
 function termItem(t) {
   const n = String(t).toLowerCase();
-  return Object.entries(ITEMS).find(([id, it]) => id.replace(/-/g, " ") === n || it.name.toLowerCase() === n || it.short?.toLowerCase() === n)?.[0] ?? null;
+  const items = Object.entries(ITEMS);
+  return items.find(([id, it]) => id.replace(/-/g, " ") === n || it.name.toLowerCase() === n || it.short?.toLowerCase() === n)?.[0]
+    // "peas" → Frozen peas: a name that ends with the typed words, for the photo only
+    ?? items.find(([, it]) => [it.name, it.short].some((s) => s && s.toLowerCase().split(",")[0].endsWith(` ${n}`)))?.[0] ?? null;
 }
 const termChip = (t) => `<button type="button" class="chip" data-action="removeTerm" data-args="${args([t])}" aria-pressed="true" aria-label="Stop flagging ${esc(t)}">${ingredientAvatar(termItem(t), t, { size: "xs" })}${esc(upperFirst(t))}${icon("close", "icon chip__x")}</button>`;
 
@@ -1372,8 +1387,8 @@ function screenCredits() {
     <h2 class="h2 section">Dishes</h2>
     <ul class="rows">${Object.entries(DISH_PHOTOS).map(([id, p]) => { const c = DISH_CREDITS[id]; return `<li class="row"><span class="row__text"><span class="row__title">${esc(getRecipe(id)?.title ?? p.alt)}</span><span class="row__meta">${c ? `${esc(c.by)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">Unsplash</a>` : "Pexels · photographer not yet recorded"}</span></span></li>`; }).join("")}</ul>
     <h2 class="h2 section">Ingredients</h2>
-    <p class="note">Photos from Unsplash, used under the Unsplash licence.</p>
-    <ul class="rows">${INGREDIENT_CREDITS.map((c) => `<li class="row"><span class="row__text"><span class="row__title">${esc(upperFirst(ITEMS[c.item]?.short ?? ITEMS[c.item]?.name ?? c.item))}</span><span class="row__meta">${esc(c.by)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">Unsplash</a></span></span></li>`).join("")}</ul>
+    <p class="note">Unsplash photos are used under the Unsplash licence.</p>
+    <ul class="rows">${INGREDIENT_CREDITS.map((c) => `<li class="row"><span class="row__text"><span class="row__title">${esc(upperFirst(ITEMS[c.item]?.short ?? ITEMS[c.item]?.name ?? c.item))}</span><span class="row__meta">${c.url ? `${esc(c.by)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">Unsplash</a>` : "Generated image, supplied for this project"}</span></span></li>`).join("")}</ul>
   </div>`;
 }
 

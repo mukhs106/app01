@@ -1,6 +1,7 @@
 // Photos used in the app, and the job each one does. Dish photos are found Pexels
 // images (see assets/images/manifest.json; their credits are still pending).
-// Ingredient photos are Unsplash images, credited below and on the Photo credits screen.
+// Ingredient photos are Unsplash images or generated images supplied for this project,
+// credited below and on the Photo credits screen.
 // A photo appears only where it helps someone recognise a dish or understand
 // a step. Recipes without a matching photo show none: no placeholders.
 
@@ -35,7 +36,7 @@ export const STORY_PHOTOS = {
   batches: { file: "spices-06", ext: "jpg", alt: "" }, // decorative in the empty state: the text carries the meaning
 };
 
-export const PHOTO_CREDIT = "Dish photos are from Pexels and Unsplash. Ingredient photos are from Unsplash.";
+export const PHOTO_CREDIT = "Dish photos are from Pexels and Unsplash. Ingredient photos are from Unsplash, or are generated images supplied for this project.";
 
 /**
  * <img> markup with 480/960 sources. `sizes` defaults to the phone's width.
@@ -43,9 +44,10 @@ export const PHOTO_CREDIT = "Dish photos are from Pexels and Unsplash. Ingredien
  */
 export function photo(p, { cls = "", sizes = "(max-width: 420px) 100vw, 392px", eager = false } = {}) {
   if (!p) return "";
-  const [lo, hi] = p.w ?? [480, 960]; // dish photos 480/960, ingredient photos 160/320
+  const [lo, hi] = p.w ?? [480, 960]; // dish photos 480/960, ingredient photos 160/320 or one small size
   const src = (w) => `${p.dir ?? WEB}${p.file}-${w}.${p.ext}`;
-  return `<img class="${cls}" src="${src(lo)}" srcset="${src(lo)} ${lo}w, ${src(hi)} ${hi}w" sizes="${sizes}" ${p.pos ? `style="object-position:${p.pos}"` : ""} alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
+  const set = hi ? `srcset="${src(lo)} ${lo}w, ${src(hi)} ${hi}w" sizes="${sizes}"` : "";
+  return `<img class="${cls}" src="${src(lo)}" ${set} ${p.pos ? `style="object-position:${p.pos}"` : ""} alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
 }
 
 export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
@@ -59,7 +61,6 @@ export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
 /** Ingredient photos from Unsplash: [item ID from sources/misematch/items.js, photographer, Unsplash photo slug]. */
 const ING_CREDITS = [
   ["tofu", "Kamala Bright", "a-pile-of-tofu-cubes-sitting-on-top-of-a-cutting-board-SGSJOJcEIL8"],
-  ["paneer", "Rajesh Kavasseri", "white-and-black-square-shape-on-brown-wooden-table-fPQCj3f3kRc"],
   ["canned-tomatoes", "stephan de MARANTHI", "tomato-sauce-being-stirred-with-a-wooden-spoon-GDn4iLAJijo"],
   ["dried-chickpeas", "engin akyurt", "a-close-up-of-a-bunch-of-brown-and-black-speckles-DPB7dwhnV5I"],
   ["ground-ginger", "David Gabrielyan", "brown-powder-on-white-surface-rzrfWXiEWVc"],
@@ -81,11 +82,34 @@ const ING_CREDITS = [
   ["lamb-bone-in", "Usman Yousaf", "raw-meat-on-blue-ceramic-bowl-eOktYr3tAMo"],
 ];
 
-/** Local ingredient photos, keyed by item ID. */
-export const INGREDIENT_PHOTOS = Object.fromEntries(ING_CREDITS.map(([id]) => [id, { file: id, ext: "jpg", dir: ING, w: [160, 320], alt: "" }]));
+/**
+ * Generated ingredient photos supplied with the project (assets/images/manifest.json lists
+ * each source file): [item ID, size in px]. Cropped square from 119 px originals and kept at
+ * that size, which covers the 44 px circle; one file each, no srcset.
+ */
+const ING_GENERATED = [
+  ["paneer", 80],
+  ["potato", 84],
+  ["cauliflower", 80],
+  ["chana-dal", 84],
+  ["basmati", 80],
+  ["ghee", 76],
+  ["yogurt", 84],
+  ["soy-yogurt", 80],
+  ["milk", 84],
+];
 
-/** Credits for the ingredient photos, for the Photo credits screen. */
-export const INGREDIENT_CREDITS = ING_CREDITS.map(([id, by, slug]) => ({ item: id, by, url: `https://unsplash.com/photos/${slug}` }));
+/** Local ingredient photos, keyed by item ID. */
+export const INGREDIENT_PHOTOS = Object.fromEntries([
+  ...ING_CREDITS.map(([id]) => [id, { file: id, ext: "jpg", dir: ING, w: [160, 320], alt: "" }]),
+  ...ING_GENERATED.map(([id, px]) => [id, { file: id, ext: "jpg", dir: ING, w: [px], alt: "" }]),
+]);
+
+/** Credits for the ingredient photos, for the Photo credits screen. Generated ones have no `url`. */
+export const INGREDIENT_CREDITS = [
+  ...ING_CREDITS.map(([id, by, slug]) => ({ item: id, by, url: `https://unsplash.com/photos/${slug}` })),
+  ...ING_GENERATED.map(([id]) => ({ item: id, by: "Generated image", url: null })),
+];
 
 /**
  * 44px circle for an ingredient: a local photo if one exists, else its initial.

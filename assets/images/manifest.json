@@ -1,5 +1,5 @@
 {
-  "policy": "Found photos with a free commercial-use license (Pexels license or Unsplash License). An image counts as cleared only once its page URL is recorded here.",
+  "policy": "Found photos with a free commercial-use license (Pexels license or Unsplash License). An image counts as cleared only once its page URL is recorded here. Generated ingredient images supplied with the project are recorded with their original file name instead of a page URL.",
   "images": [
     {
       "file": "chai-02.jpg",
@@ -276,19 +276,6 @@
       "web": [
         "ingredients/tofu-160.jpg",
         "ingredients/tofu-320.jpg"
-      ]
-    },
-    {
-      "file": "ingredients/paneer.jpg",
-      "source": "Unsplash",
-      "pageUrl": "https://unsplash.com/photos/white-and-black-square-shape-on-brown-wooden-table-fPQCj3f3kRc",
-      "photographer": "Rajesh Kavasseri",
-      "license": "Unsplash License",
-      "status": "cleared",
-      "usedFor": "Ingredient: paneer",
-      "web": [
-        "ingredients/paneer-160.jpg",
-        "ingredients/paneer-320.jpg"
       ]
     },
     {
@@ -575,6 +562,114 @@
       "web": [
         "web/punjabi-kadhi-02-480.jpg",
         "web/punjabi-kadhi-02-960.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/paneer.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "0457cf7be_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: paneer",
+      "crop": "80px square centred at 50% 53% of the 119px original",
+      "web": [
+        "ingredients/paneer-80.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/potato.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "0dd0f1c2f_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: potato",
+      "crop": "84px square centred at 50% 50% of the 119px original",
+      "web": [
+        "ingredients/potato-84.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/cauliflower.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "32e1bd995_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: cauliflower",
+      "crop": "80px square centred at 50% 46% of the 119px original",
+      "web": [
+        "ingredients/cauliflower-80.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/chana-dal.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "b5892b1c8_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: chana dal",
+      "crop": "84px square centred at 50% 50% of the 119px original",
+      "web": [
+        "ingredients/chana-dal-84.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/basmati.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "f49630b6d_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: basmati",
+      "crop": "80px square centred at 50% 50% of the 119px original",
+      "web": [
+        "ingredients/basmati-80.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/ghee.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "f625efa54_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: ghee",
+      "crop": "76px square centred at 52% 53% of the 119px original",
+      "web": [
+        "ingredients/ghee-76.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/yogurt.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "0429bc108_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: yogurt",
+      "crop": "84px square centred at 55% 50% of the 119px original",
+      "web": [
+        "ingredients/yogurt-84.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/soy-yogurt.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "e5ec667b9_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: soy yogurt",
+      "crop": "80px square centred at 50% 48% of the 119px original",
+      "web": [
+        "ingredients/soy-yogurt-80.jpg"
+      ]
+    },
+    {
+      "file": "ingredients/milk.jpg",
+      "source": "Generated image supplied for this project",
+      "originalFile": "befadd6ae_generated_image 1.png",
+      "license": "Not recorded: supplied by the project owner",
+      "status": "supplied",
+      "usedFor": "Ingredient: milk",
+      "crop": "84px square centred at 50% 52% of the 119px original",
+      "web": [
+        "ingredients/milk-84.jpg"
       ]
     }
   ]

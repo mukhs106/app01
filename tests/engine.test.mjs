@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { getRecipe, RECIPE_LIST, SWAPS, BUNDLES, SWAP_LIBRARY, ITEMS } from "../src/catalogue.js";
 import {
   derive, potNutrition, perShare, compare, checkTarget, leadSuggestion, allOptions, matchTerm,
-  parseCount, disclosureDiff, versionLabel, flaggedIn, ALLERGEN_FAMILIES,
+  parseCount, disclosureDiff, versionLabel, flaggedIn, ALLERGEN_FAMILIES, recommend, MIN_FOCUS_GAIN,
 } from "../src/engine.js";
 
 const cm = getRecipe("chana-masala");
@@ -398,4 +398,50 @@ test("flagged families come only from the engine's tags; a change can add one; n
   const pbm = derive(getRecipe("paneer-butter-masala"), S(4));
   assert.ok(flaggedIn(pbm, ["dairy"])[0].via.length > 0);
   assert.equal(JSON.stringify(derive(cm, S(4))), JSON.stringify(base), "flag lookup never changes the recipe");
+});
+
+test("recommend: without preferences it is honest and unpersonalised, dishes as written, no drinks", () => {
+  const r = recommend();
+  assert.equal(r.personalised, false);
+  assert.equal(r.items.length, 4);
+  for (const it of r.items) {
+    assert.equal(it.option, null, "fallback recommends the dish as written");
+    assert.notEqual(it.recipe.course, "drink");
+  }
+  assert.equal(r.items[0].recipe.id, "chana-masala");
+});
+
+test("recommend: flags are a hard exclusion, never traded for a nutrition gain", () => {
+  const all = ALLERGEN_FAMILIES.map((f) => f.key);
+  for (const flags of [["dairy"], ["dairy", "gluten"], ["soy", "dairy"], ["egg"], all]) {
+    for (const focus of [null, "protein", "fiber"]) {
+      const r = recommend({ focus, flags });
+      assert.ok(r.personalised);
+      for (const it of r.items) {
+        assert.deepEqual(flaggedIn(derive(it.recipe, it.target), flags), [], `${it.recipe.id} with ${flags} / ${focus}`);
+      }
+    }
+  }
+  // Paneer bhurji lists dairy as written, but its tofu swap doesn't: recommended as the adaptation.
+  const bhurji = recommend({ flags: ["dairy"], count: 10 }).items.find((it) => it.recipe.id === "paneer-bhurji");
+  assert.ok(bhurji && bhurji.adapted && bhurji.option, "adapted through a supported swap");
+  assert.match(bhurji.reason, /No dairy listed/);
+  assert.ok(recommend({ flags: ["dairy"] }).excluded.some((x) => x.recipe.id === "punjabi-kadhi"), "no dairy-free kadhi version exists");
+});
+
+test("recommend: a focus ranks by the nutrient and only takes a swap that adds at least 2 g", () => {
+  const r = recommend({ focus: "protein", count: 10 });
+  const vals = r.items.map((it) => it.value);
+  assert.deepEqual(vals, [...vals].sort((a, b) => b - a), "highest protein first");
+  for (const it of r.items) {
+    const asWritten = perShare(potNutrition(derive(it.recipe, S(it.portions))), it.portions).protein.mid;
+    if (it.option) assert.ok(it.value - asWritten >= MIN_FOCUS_GAIN - 1e-9, `${it.recipe.id} swap adds enough`);
+    else close(it.value, asWritten);
+  }
+  assert.ok(r.unranked.some((x) => x.recipe.id === "goat-curry"), "no protein value recorded for goat, so it isn't ranked");
+});
+
+test("recommend: figures follow the size the recipe will open at", () => {
+  const r = recommend({ focus: "protein", portionsFor: () => 2 });
+  assert.ok(r.items.every((it) => it.portions === 2 && it.target.portions === 2));
 });

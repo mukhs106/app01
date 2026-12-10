@@ -821,4 +821,99 @@ export function searchRecipes(query, list = PUBLISHED) {
   });
 }
 
+// ------------------------------------------------------------ home recommendations
+
+export const RECOMMEND_COUNT = 4;
+/** Smallest per-serving gain worth choosing a swap for: the size of the estimate's own ±15% range. */
+export const MIN_FOCUS_GAIN = 2;
+const lowerFirst = (t) => String(t ?? "").replace(/^./, (c) => c.toLowerCase());
+const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
+
+/**
+ * Recipes for Home, worked out from what someone has set in Profile. The three inputs
+ * are treated differently:
+ *   flags     hard exclusion. A version that lists a flagged family is never recommended,
+ *             whatever it adds. A dish whose original lists one can still be recommended
+ *             through a supported swap or combination that leaves it out.
+ *   focus     flexible goal. Ranks the remaining versions by the focus nutrient per serving.
+ *             A swap is chosen over the dish as written only when it adds at least 2 g.
+ *             Dishes without a known value for the focus are left out of the ranking.
+ *   portions  preference. Every check and figure is at the size the recipe will open at.
+ * With neither a focus nor flags the list is not personalised: dishes as written, in
+ * catalogue order, each with the swap its recipe page leads with.
+ * Drinks are left out: Home is about what to cook for a meal.
+ * Flags only read the ingredient tags. An item here never means a dish is free from anything.
+ *
+ * @returns {{ personalised: boolean, items: object[], excluded: object[], unranked: object[] }}
+ */
+export function recommend({ list = PUBLISHED, focus = null, flags = [], portionsFor = (r) => r.servings, count = RECOMMEND_COUNT } = {}) {
+  const personalised = !!focus || flags.length > 0;
+  const items = []; const excluded = []; const unranked = [];
+  for (const recipe of list) {
+    if (recipe.course === "drink" || recipe.model !== "catalogue") continue;
+    const portions = portionsFor(recipe);
+    const base = { portions, applied: [], versionKey: null };
+    if (checkTarget(recipe, base).status === "blocked") continue;
+    const per = (d) => perShare(potNutrition(d), portions);
+    const asWritten = { option: null, target: base, derived: derive(recipe, base), row: null };
+    const { singles, bundles } = swapRows(recipe, base, focus);
+    const versions = [asWritten, ...[...singles, ...bundles].filter((r) => r.status === "supported")
+      .map((row) => ({ option: row.option, target: row.compare.target, derived: row.compare.after, row }))];
+    const safe = versions.filter((v) => !flaggedIn(v.derived, flags).length);
+    const originalHits = flaggedIn(asWritten.derived, flags);
+    if (!safe.length) { excluded.push({ recipe, hits: originalHits }); continue; }
+    const originalSafe = safe[0] === asWritten;
+    const changes = (v) => (v.target.applied ?? []).length;
+
+    let pick; let value = null; let gain = null;
+    if (focus) {
+      const val = (v) => per(v.derived)[focus]?.mid ?? null;
+      const known = safe.filter((v) => val(v) != null);
+      const baseVal = originalSafe ? val(asWritten) : null;
+      if (baseVal != null) {
+        const better = known.filter((v) => v.option && val(v) - baseVal >= MIN_FOCUS_GAIN)
+          .sort((a, b) => val(b) - val(a) || changes(a) - changes(b))[0];
+        pick = better ?? asWritten;
+      } else {
+        pick = known.filter((v) => v.option).sort((a, b) => val(b) - val(a) || changes(a) - changes(b))[0] ?? null;
+      }
+      if (!pick) { unranked.push({ recipe }); continue; }
+      value = val(pick);
+      gain = pick.option && baseVal != null ? value - baseVal : null;
+    } else {
+      // Flags only, or nothing set: the dish as written when it qualifies, else the
+      // qualifying version with the fewest changes, in its authored order.
+      pick = originalSafe ? asWritten : safe.filter((v) => v.option).sort((a, b) => changes(a) - changes(b))[0];
+    }
+
+    const adapted = !originalSafe;
+    const version = pick.option ? proposedName(pick.row.compare) : null;
+    const reasons = [];
+    if (focus) {
+      reasons.push(`About ${Math.round(value)} g ${focus} a serving${gain != null ? `, ${Math.round(gain)} g more than as written` : ""}`);
+      if (adapted) reasons.push(`No ${listOf(originalHits.map((h) => h.label))} listed, unlike the original`);
+    } else if (flags.length) {
+      const labels = listOf(flags.map((k) => ALLERGEN_FAMILIES.find((f) => f.key === k)?.label ?? k));
+      reasons.push(adapted
+        ? `No ${listOf(originalHits.map((h) => h.label))} listed. The original uses ${listOf(originalHits.flatMap((h) => h.via))}`
+        : flags.length > 2 ? "Lists none of what you flag, as written" : `No ${labels} listed as written`);
+    } else {
+      const lead = leadSuggestion(recipe, base);
+      if (lead) {
+        const row = rowFor(recipe, base, lead.option, null);
+        const s = lead.option.kind === "swap" ? getSwap(lead.option.id) : null;
+        reasons.push(row.outcome ? `${s ? swapName(s) : lead.label}: ${lowerFirst(row.outcome)}` : recipe.subtitle);
+      } else reasons.push(recipe.subtitle);
+    }
+    items.push({
+      recipe, portions, option: pick.option, target: pick.target, version, adapted,
+      minutes: pick.derived.minutes ?? recipe.minutes ?? null, value, gain,
+      reason: reasons.join(". "), hasIdea: !personalised && !!leadSuggestion(recipe, base),
+    });
+  }
+  if (focus) items.sort((a, b) => b.value - a.value);
+  else if (!personalised) items.sort((a, b) => Number(b.hasIdea) - Number(a.hasIdea));
+  return { personalised, items: items.slice(0, count), excluded, unranked };
+}
+
 export { getRecipe, getSwap, getBundle };

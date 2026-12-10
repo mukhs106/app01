@@ -446,3 +446,29 @@ img { max-width: 100%; }
   .h1 { font-size: 26px; }
   .pair .btn { padding-left: 10px; padding-right: 10px; gap: 6px; }
 }
+
+/* ------------------------------------------------ recipe: required and optional change labels */
+.decide__label { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 -4px; }
+
+/* ------------------------------------------------ onboarding: one layout for every step */
+.onboard { flex: 1; display: flex; flex-direction: column; padding: 0 var(--inset) calc(20px + env(safe-area-inset-bottom)); }
+.onboard__top { display: grid; grid-template-columns: 48px 1fr 56px; align-items: center; gap: 8px; min-height: 48px; margin: 0 -8px 0 -12px; }
+.onboard__top .btn--link { justify-self: end; padding-right: 8px; }
+.onboard__progress { display: grid; grid-auto-flow: column; gap: 6px; }
+.onboard__progress span { height: 3px; border-radius: 2px; background: var(--rule); }
+.onboard__progress span.is-on { background: var(--ink); }
+.onboard__media { margin: 16px 0 24px; height: min(240px, 30vh); }
+.onboard__media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.onboard__text { padding-top: 16px; }
+.onboard--welcome .onboard__text { padding-top: 0; }
+.onboard__copy { margin: 0 0 8px; color: var(--muted); font-size: 16px; line-height: 1.45; }
+.h2.onboard__sub { margin: 24px 0 4px; }
+.onboard__cta { margin-top: auto; padding-top: 24px; display: grid; }
+.onboard__cta .btn { width: 100%; }
+.demo { margin-top: 20px; }
+.demo__pair { display: flex; align-items: center; gap: 14px; }
+.demo__dish { --thumb: 96px; }
+.demo__plus { font-size: 22px; color: var(--muted); }
+.avatar.demo__ing { width: 64px; height: 64px; font-size: 24px; }
+.demo__title { font-weight: 600; font-size: 17px; margin: 16px 0 4px; }
+.demo__body { margin: 0 0 8px; font-size: 16px; line-height: 1.45; }

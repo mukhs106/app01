@@ -9,7 +9,7 @@
 
 import {
   ITEMS, AMBIGUOUS, ALLERGEN_LABEL, SWAP_LIBRARY, DEVELOPMENT_HOLDS, DEMO_EDITORIAL,
-  STEP_TEXT, PROSE_AMOUNTS, NO_SWAP_SHORT, RELATED_DISH, PUBLISHED,
+  STEP_TEXT, PROSE_AMOUNTS, NO_SWAP_SHORT, RELATED_DISH, PUBLISHED, FORM_WORD,
   getRecipe, getSwap, getBundle, swapsFor, bundlesFor,
 } from "./catalogue.js";
 import { qty as fmtQty } from "./format.js";
@@ -203,16 +203,61 @@ export function versionLabel(recipe, state) {
   if (!applied.length) return "Original";
   const bundle = bundlesFor(recipe.id).find((b) => b.swaps.length === applied.length && b.swaps.every((id) => state.applied.includes(id)));
   if (bundle) return bundle.label;
-  // A rule that only adds ingredients reads as the state it leaves the dish in, named
-  // from the catalogue item ("With extra-firm tofu"), not as the instruction in its
-  // source label ("Add firm tofu"). See docs/EDITORIAL-NOTES.md.
-  const parts = []; const withItems = [];
+  return describeChanges(recipe, state.applied);
+}
+
+/** The applied rules named by kind, ignoring bundle labels: "Paneer and frozen peas added". */
+export function describeChanges(recipe, ids) {
+  const applied = (ids ?? []).map(getSwap).filter(Boolean);
+  if (!applied.length) return "Original";
+  // A version name reads as the state the change leaves the dish in, and says what kind
+  // of change it is: "Tofu added", "Tofu instead of paneer", "Cashews left out". Rules that
+  // adjust amounts keep their source label ("More dal, less rice"). See docs/EDITORIAL-NOTES.md.
+  const parts = []; const added = [];
   for (const s of applied) {
-    if (isAddOnly(s)) withItems.push(...s.add.map((a) => displayName(a.item)));
-    else parts.push(s.label);
+    if (isAddOnly(s)) added.push(...s.add.map((a) => shortLabel(a.item)));
+    else parts.push(changeState(recipe, s));
   }
-  if (withItems.length) parts.push(`with ${withItems.join(" and ")}`);
+  if (added.length) parts.push(`${added.join(" and ")} added`);
   return parts.map((p, i) => (i ? lower(p) : p.charAt(0).toUpperCase() + p.slice(1))).join(", ");
+}
+
+/**
+ * What kind of change a rule is, from its data rather than its label:
+ * "add" (only adds), "replace" (an ingredient for another), "omit" (leaves one out),
+ * "adjust" (changes amounts of what's already there). A rule that adds and adjusts is "add".
+ */
+export function changeKind(s) {
+  if (!s) return null;
+  if (s.replace) return "replace";
+  if (s.omit) return "omit";
+  if ((s.add ?? []).length) return "add";
+  return "adjust";
+}
+const slotItem = (recipe, slot) => recipe.raw.ingredients?.find((i) => i.slot === slot)?.item ?? null;
+/** The state one rule leaves the dish in, named by kind. */
+export function changeState(recipe, s) {
+  const kind = changeKind(s);
+  if (kind === "add" && isAddOnly(s)) return `${s.add.map((a) => shortLabel(a.item)).join(" and ")} added`;
+  if (kind === "omit") return `${shortLabel(slotItem(recipe, s.omit))} left out`;
+  if (kind === "replace" && !/ instead of |^half /i.test(s.label)) {
+    const was = slotItem(recipe, s.replace.slot);
+    const now = s.replace.with.map((w) => shortLabel(w.item));
+    const old = shortLabel(was);
+    const one = s.replace.with.length === 1 ? s.replace.with[0].item : null;
+    if (was && !s.replace.with.some((w) => w.item === was)) {
+      // Same ingredient in another form: "Canned tomatoes instead of fresh", "Fresh tomatoes instead of canned".
+      if (one && now[0].endsWith(` ${old}`) && FORM_WORD[was]) return `${now[0]} instead of ${FORM_WORD[was]}`;
+      if (one && old.endsWith(` ${now[0]}`) && FORM_WORD[one]) return `${FORM_WORD[one]} ${now[0]} instead of ${old.slice(0, -now[0].length - 1)}`;
+      return `${now.join(" and ")} instead of ${old}`;
+    }
+  }
+  // One amount changed: "More paneer", "Less sugar". Several keep their source label.
+  if (kind === "adjust" && (s.adjust ?? []).length === 1) {
+    const { slot, factor } = s.adjust[0];
+    if (factor !== 1 && slotItem(recipe, slot)) return `${factor > 1 ? "More" : "Less"} ${shortLabel(slotItem(recipe, slot))}`;
+  }
+  return s.label;
 }
 const isAddOnly = (s) => (s.add ?? []).length > 0 && !s.replace && !s.omit && !(s.adjust ?? []).length && !Object.keys(s.steps ?? {}).length;
 /** Catalogue display name in running text: "Extra-firm tofu" → "extra-firm tofu", "Eggs, large" → "eggs". */
@@ -664,10 +709,8 @@ export function gainOf(c, n) {
   return a == null || b == null ? null : b - a;
 }
 
-/** Short name for the proposed side of a comparison: "With tofu" for one added item, else the version name. */
+/** Short name for the proposed side of a comparison: the version name ("Tofu added"), or "Without it" for a removal. */
 export function proposedName(c) {
-  const added = c.newSwaps.length === 1 && isAddOnly(c.newSwaps[0]) && !replacedBy(c).length ? c.newSwaps[0].add : null;
-  if (added) return `With ${added.map((a) => shortLabel(a.item)).join(" and ")}`;
   return c.option.kind === "remove" ? "Without it" : versionLabel(c.before.recipe, c.target);
 }
 
@@ -821,6 +864,19 @@ export function searchRecipes(query, list = PUBLISHED) {
   });
 }
 
+/**
+ * When the current version lists something someone flags: the supported change (single
+ * rule or authored combination) with the fewest changes that lists none of it, or null.
+ * This is a requirement, not a suggestion, so it's shown before any optional change.
+ */
+export function flagAlternative(recipe, current, flags) {
+  if (!flags?.length || !flaggedIn(derive(recipe, current), flags).length) return null;
+  const { singles, bundles } = swapRows(recipe, current);
+  const ok = [...singles, ...bundles].filter((r) => r.status === "supported" && !flaggedIn(r.compare.after, flags).length);
+  ok.sort((a, b) => (a.compare.target.applied ?? []).length - (b.compare.target.applied ?? []).length);
+  return ok[0] ?? null;
+}
+
 // ------------------------------------------------------------ home recommendations
 
 export const RECOMMEND_COUNT = 4;
@@ -840,7 +896,7 @@ const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(",
  *             Dishes without a known value for the focus are left out of the ranking.
  *   portions  preference. Every check and figure is at the size the recipe will open at.
  * With neither a focus nor flags the list is not personalised: dishes as written, in
- * catalogue order, each with the swap its recipe page leads with.
+ * catalogue order, with their own description. No optional change is pitched.
  * Drinks are left out: Home is about what to cook for a meal.
  * Flags only read the ingredient tags. An item here never means a dish is free from anything.
  *
@@ -890,29 +946,27 @@ export function recommend({ list = PUBLISHED, focus = null, flags = [], portions
     const version = pick.option ? proposedName(pick.row.compare) : null;
     const reasons = [];
     if (focus) {
-      reasons.push(`About ${Math.round(value)} g ${focus} a serving${gain != null ? `, ${Math.round(gain)} g more than as written` : ""}`);
+      const what = pick.option && !adapted ? ` with ${lowerFirst(describeChanges(recipe, pick.target.applied))}` : "";
+      reasons.push(`Estimated ${Math.round(value)} g ${focus} a serving${what}${gain != null ? ` (${Math.round(gain)} g more than as written)` : ""}`);
       if (adapted) reasons.push(`No ${listOf(originalHits.map((h) => h.label))} listed, unlike the original`);
     } else if (flags.length) {
       const labels = listOf(flags.map((k) => ALLERGEN_FAMILIES.find((f) => f.key === k)?.label ?? k));
       reasons.push(adapted
         ? `No ${listOf(originalHits.map((h) => h.label))} listed. The original uses ${listOf(originalHits.flatMap((h) => h.via))}`
-        : flags.length > 2 ? "Lists none of what you flag, as written" : `No ${labels} listed as written`);
+        : flags.length > 2 ? "Lists none of what you avoid, as written" : `No ${labels} listed as written`);
     } else {
-      const lead = leadSuggestion(recipe, base);
-      if (lead) {
-        const row = rowFor(recipe, base, lead.option, null);
-        const s = lead.option.kind === "swap" ? getSwap(lead.option.id) : null;
-        reasons.push(row.outcome ? `${s ? swapName(s) : lead.label}: ${lowerFirst(row.outcome)}` : recipe.subtitle);
-      } else reasons.push(recipe.subtitle);
+      // Not personalised: the dish as written, described plainly. No change is pitched.
+      reasons.push(recipe.subtitle);
     }
     items.push({
-      recipe, portions, option: pick.option, target: pick.target, version, adapted,
+      // optional: a change chosen only for the focus. It's suggested, never applied for you.
+      recipe, portions, option: pick.option, target: pick.target, version, adapted, optional: !!pick.option && !adapted,
+      flagged: originalHits,
       minutes: pick.derived.minutes ?? recipe.minutes ?? null, value, gain,
-      reason: reasons.join(". "), hasIdea: !personalised && !!leadSuggestion(recipe, base),
+      reason: reasons.join(". "),
     });
   }
   if (focus) items.sort((a, b) => b.value - a.value);
-  else if (!personalised) items.sort((a, b) => Number(b.hasIdea) - Number(a.hasIdea));
   return { personalised, items: items.slice(0, count), excluded, unranked };
 }
 

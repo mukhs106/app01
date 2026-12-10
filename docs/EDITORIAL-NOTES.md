@@ -59,3 +59,8 @@ Display wording in the demo that differs from the source files, and why. The sou
 ## Home and empty state
 
 - The onboarding screens are gone; Home shows a real dish and a real change instead. The Saved empty state says "Nothing saved yet" with an "Explore recipes" action. This copy is demo-only, with no source equivalent.
+
+## Version names by kind of change (Dec 2026)
+
+- **Source:** rule labels are mostly bare nouns ("Extra-firm tofu", "Canned tomatoes") or instructions ("Add firm tofu").
+- **Demo:** version names say what kind of change was made, built from the data: "Tofu added" (adds), "Tofu instead of paneer" (replaces), "Canned tomatoes instead of fresh" (another form of the same ingredient, `FORM_WORD`), "Cashews left out" (omits), "More paneer" (one amount changed). Rules that change several amounts keep their source label ("More dal, less rice"); authored bundles keep their bundle label. Replaces "With extra-firm tofu", which user testing read as a tofu-based dish.

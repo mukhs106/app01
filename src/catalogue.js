@@ -152,3 +152,9 @@ export const RELATED_DISH = {
   "chana-masala:chickpeas:Lentils": { recipe: "masoor-dal", short: "Lentils cook down into a soft dal instead of staying whole, so they make a different dish." },
   "paneer-butter-masala:paneer:Chickpeas": { recipe: "chana-masala", short: "Chickpeas in this sauce make a different curry." },
 };
+
+/**
+ * One word for an ingredient when a version name sets it against a form of itself:
+ * "Canned tomatoes instead of fresh", not "instead of tomatoes". Keyed by item ID.
+ */
+export const FORM_WORD = { "fresh-tomatoes": "fresh", chickpeas: "canned" };

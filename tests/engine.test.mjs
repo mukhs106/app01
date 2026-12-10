@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { getRecipe, RECIPE_LIST, SWAPS, BUNDLES, SWAP_LIBRARY, ITEMS } from "../src/catalogue.js";
+import { getSwap, getRecipe, RECIPE_LIST, SWAPS, BUNDLES, SWAP_LIBRARY, ITEMS } from "../src/catalogue.js";
 import {
   derive, potNutrition, perShare, compare, checkTarget, leadSuggestion, allOptions, matchTerm,
   parseCount, disclosureDiff, versionLabel, flaggedIn, ALLERGEN_FAMILIES, recommend, MIN_FOCUS_GAIN,
+  changeKind, flagAlternative,
 } from "../src/engine.js";
 
 const cm = getRecipe("chana-masala");
@@ -219,7 +220,7 @@ test("saving a version (cooked: false) then marking it cooked updates one record
   assert.equal(a.batches.length, 1);
   assert.equal(a.record.cooked, false);
   assert.equal(a.record.cookedAt, null);
-  assert.equal(a.record.versionLabel, "With extra-firm tofu");
+  assert.equal(a.record.versionLabel, "Tofu added");
   const again = saveVersion(a.batches, { ...base, saved: a.saved, cooked: false, now: "2026-12-03T10:01:00.000Z" });
   assert.equal(again.batches.length, 1, "a repeated save updates");
   const done = saveVersion(again.batches, { ...base, portions: 6, saved: again.saved, cooked: true, now: "2026-12-03T12:00:00.000Z" });
@@ -276,7 +277,7 @@ test("suggestion summary: headline from the scaled added item, detail from the c
   assert.equal(s4.headline, "Add 200 g extra-firm tofu to the pot", "item display name, not the source label's 'firm'");
   assert.match(s4.detail, /^About 7 g more protein per serving · about 15 min longer · press the tofu/);
   assert.match(changeSummary(compare(cm, S(8), { kind: "swap", id: "cm-tofu" })).headline, /400 g extra-firm tofu/);
-  assert.equal(versionLabel(cm, S(4, ["cm-tofu"])), "With extra-firm tofu");
+  assert.equal(versionLabel(cm, S(4, ["cm-tofu"])), "Tofu added");
   const order = differences(c4).map((x) => x.kind);
   assert.ok(order.indexOf("Before you start") < order.indexOf("New step") && order.indexOf("New step") < order.indexOf("Texture"), "listed in the order the cook meets them");
 });
@@ -367,7 +368,7 @@ test("saving a version twice keeps one record; another size is a separate copy",
   const copy = saveFavorite(b.list, { recipeId: "chana-masala", portions: 6, applied: ["cm-tofu"], now: "2026-12-03T10:06:00.000Z", newId, copiedFrom: a.record.id });
   assert.equal(copy.list.length, 2);
   assert.equal(copy.record.copiedFrom, a.record.id);
-  assert.equal(a.record.versionLabel, "With extra-firm tofu");
+  assert.equal(a.record.versionLabel, "Tofu added");
   assert.ok(findFavorite(copy.list, { recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], versionKey: null }));
   assert.equal(copy.list[0].portions, 4, "the original stays at its size");
 });
@@ -444,4 +445,34 @@ test("recommend: a focus ranks by the nutrient and only takes a swap that adds a
 test("recommend: figures follow the size the recipe will open at", () => {
   const r = recommend({ focus: "protein", portionsFor: () => 2 });
   assert.ok(r.items.every((it) => it.portions === 2 && it.target.portions === 2));
+});
+
+test("changes are named by what they do: added, instead of, left out, amounts", () => {
+  const name = (rid, id) => versionLabel(getRecipe(rid), S(4, [id]));
+  assert.equal(changeKind(getSwap("cm-tofu")), "add");
+  assert.equal(name("chana-masala", "cm-tofu"), "Tofu added", "tofu joins the chickpeas; it doesn't replace them");
+  assert.equal(changeKind(getSwap("pbm-tofu")), "replace");
+  assert.equal(name("paneer-butter-masala", "pbm-tofu"), "Tofu instead of paneer");
+  assert.equal(name("chana-masala", "cm-canned-tomatoes"), "Canned tomatoes instead of fresh");
+  assert.equal(changeKind(getSwap("pbm-no-cashew")), "omit");
+  assert.equal(name("paneer-butter-masala", "pbm-no-cashew"), "Cashews left out");
+  assert.equal(changeKind(getSwap("pbm-more-protein")), "adjust");
+  assert.equal(name("paneer-butter-masala", "pbm-more-protein"), "More paneer");
+  assert.equal(name("masoor-dal", "md-more-dal"), "More dal, less rice");
+});
+
+test("recommend: optional focus changes are marked optional; flag adaptations are not", () => {
+  for (const it of recommend({ focus: "protein", count: 10 }).items) assert.equal(it.optional, !!it.option);
+  for (const it of recommend({ focus: "protein", flags: ["dairy"], count: 10 }).items) {
+    if (it.adapted) assert.ok(it.option && !it.optional);
+  }
+});
+
+test("flagAlternative: the fewest-change supported version without what's flagged, only when needed", () => {
+  const bhurji = getRecipe("paneer-bhurji");
+  assert.equal(flagAlternative(cm, S(4), ["dairy"]), null, "chana masala lists no dairy as written");
+  const alt = flagAlternative(bhurji, S(2), ["dairy"]);
+  assert.ok(alt && alt.status === "supported");
+  assert.deepEqual(flaggedIn(alt.compare.after, ["dairy"]), []);
+  assert.equal(flagAlternative(getRecipe("punjabi-kadhi"), S(4), ["dairy"]), null, "none exists for kadhi");
 });

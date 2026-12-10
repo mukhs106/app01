@@ -434,15 +434,19 @@ const AUTHORED_TAG = { nuts: "tree-nut", "tree-nuts": "tree-nut", peanuts: "pean
  * Which of someone's flagged families a derived version lists, with the ingredients that
  * carry each. Matches only the tags in the data: an empty result never means "free from".
  * @param {object} derived
- * @param {string[]} flags family keys from ALLERGEN_FAMILIES
+ * @param {string[]} flags family keys from ALLERGEN_FAMILIES (and, for older callers, "term:onion")
+ * @param {string[]} [terms] ingredients someone typed, like ["onion"], matched by whole word
  * @returns {{ key: string, label: string, via: string[] }[]}
  */
-export function flaggedIn(derived, flags) {
-  if (!flags?.length) return [];
+export function flaggedIn(derived, flags, terms = []) {
+  if (!flags?.length && !terms?.length) return [];
+  flags ??= [];
   const hits = new Map();
-  // "term:onion" entries are ingredients someone typed. They match an ingredient's name,
-  // short name or alias exactly or as a whole word, never as part of a word.
-  const words = flags.filter((f) => String(f).startsWith("term:")).map((f) => normalizeName(f.slice(5))).filter(Boolean);
+  // Ingredients someone typed come as `terms` (["onion"]) or inside flags as "term:onion".
+  // They match an ingredient's name, short name or alias exactly or as a whole word,
+  // never as part of a word.
+  const words = [...new Set([...flags.filter((f) => String(f).startsWith("term:")).map((f) => f.slice(5)), ...(terms ?? [])]
+    .map(normalizeName).filter(Boolean))];
   const termHits = new Map();
   for (const l of derived.lines) for (const e of l.entries) {
     const item = derived.recipe.model === "catalogue" ? ITEMS[e.itemId] : null;
@@ -704,6 +708,7 @@ export const GOALS = [
   { id: "fiber", label: "More fiber", key: "fiber", dir: 1, min: 2, unit: "g" },
   { id: "lighter", label: "Fewer calories", key: "kcal", dir: -1, min: 60, unit: "kcal" },
   { id: "less-fat", label: "Less fat", key: "fat", dir: -1, min: 3, unit: "g" },
+  { id: "fewer-carbs", label: "Fewer carbs", key: "carbs", dir: -1, min: 5, unit: "g" },
   { id: "quicker", label: "Quicker to cook", key: "minutes", dir: -1, min: 10, unit: "min" },
 ];
 /** Goals from ids (or one id), in GOALS order. */
@@ -728,6 +733,7 @@ export function goalText({ goal, amount }) {
   const n = goal.unit === "kcal" ? Math.round(amount / 10) * 10 : Math.round(amount);
   if (goal.id === "lighter") return `${n} fewer kcal`;
   if (goal.id === "quicker") return `${n} min quicker`;
+  if (goal.id === "fewer-carbs") return `${n} g fewer carbs`;
   if (goal.dir < 0) return `${n} g less ${goal.key}`;
   return `+${n} g ${goal.key}`;
 }

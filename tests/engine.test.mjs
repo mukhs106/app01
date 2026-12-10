@@ -487,6 +487,27 @@ test("ingredients someone types are matched by whole word, alongside allergen fa
   assert.deepEqual(f(base, ["term:oni"]), [], "part of a word never matches");
 });
 
+test("flaggedIn takes typed terms as a third argument, matched by whole word", () => {
+  const base = derive(getRecipe("chana-masala"), { portions: 4, applied: [], versionKey: null });
+  const onion = flaggedIn(base, [], ["Onion"]);
+  assert.equal(onion.length, 1);
+  assert.equal(onion[0].key, "term:onion");
+  assert.deepEqual(flaggedIn(base, [], ["oni"]), [], "part of a word never matches");
+  assert.deepEqual(flaggedIn(base, [], ["xyzzy"]), [], "an ingredient no recipe uses flags nothing");
+  const tofu = derive(getRecipe("chana-masala"), { portions: 4, applied: ["cm-tofu"], versionKey: null });
+  assert.deepEqual(flaggedIn(tofu, ["soy"], ["tofu"]).map((h) => h.key), ["soy", "term:tofu"], "families first, then typed terms");
+  assert.deepEqual(flaggedIn(tofu, ["soy", "term:tofu"], ["tofu"]).map((h) => h.key), ["soy", "term:tofu"], "the same term twice is one hit");
+  const pav = derive(getRecipe("pav-bhaji"), { portions: getRecipe("pav-bhaji").servings, applied: [], versionKey: null });
+  assert.ok(flaggedIn(pav, [], ["onion"]).some((h) => h.key === "term:onion"), "a typed onion flags pav bhaji");
+});
+
+test("fewer carbs is a goal with its own wording", async () => {
+  const { GOALS: G, goalText: gt } = await import("../src/engine.js");
+  const g = G.find((x) => x.id === "fewer-carbs");
+  assert.ok(g && g.key === "carbs" && g.dir === -1);
+  assert.equal(gt({ goal: g, amount: 6.4 }), "6 g fewer carbs");
+});
+
 test("several goals: a change counts only when it meets one by enough, and recommend reports them", async () => {
   const { compare: c, goalsMet, recommend: rec, getRecipe: g } = await import("../src/engine.js");
   const cm = g("chana-masala");

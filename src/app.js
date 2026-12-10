@@ -985,7 +985,7 @@ function adaptCard(recipe, row, { required = null } = {}) {
     ${costs.length ? `<div class="adapt__facts"><p class="adapt__label">Tradeoffs</p><ul class="facts-row">${factChips(costs, "")}</ul></div>` : ""}
     <div class="adapt__changes"><p class="adapt__label">${n === 1 ? "The change" : `${n} changes`}</p>${linesList(lines)}</div>
     <div class="adapt__actions">
-      <button type="button" class="btn btn--accent" id="adapt-apply" data-action="adapt" data-args="${args([c.option])}">${n === 1 ? "Apply this change" : "Apply these changes"}</button>
+      <button type="button" class="btn btn--primary" id="adapt-apply" data-action="adapt" data-args="${args([c.option])}">${n === 1 ? "Apply this change" : "Apply these changes"}</button>
       <button type="button" class="btn btn--link" data-action="preview" data-args="${args([c.option])}">See full preview</button>
     </div>
     <p class="note adapt__hint">Changes the ingredients and method below. Undo brings the original back.</p>

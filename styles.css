@@ -13,11 +13,12 @@
   --focus: #111111;
   --icon-filter: none;          /* icons are black SVGs; dark mode inverts them */
   --icon-filter-on-ink: invert(1);
-  /* One accent, used selectively: the Adapt card's edge and its Apply action. Ink text on
-     it (about 10:1). Everything it marks is also said in words and shape, so the layout
-     still reads in monochrome. */
+  /* One accent, used selectively: the Adapt card is filled with it. Ink text on it
+     (about 10:1); its one outline is ink at low opacity. Everything it marks is also said
+     in words and shape, so the layout still reads in monochrome. */
   --accent: #E7AD00;
   --on-accent: #111111;
+  --accent-rule: rgba(17, 17, 17, 0.18);
   --radius: 14px;       /* the phone frame only */
 
   /* Design system. Colour: ink on paper. Selected = filled ink (ink background, paper
@@ -597,6 +598,8 @@ img { max-width: 100%; }
 /* Default servings: chips; Other turns into a small number field in place */
 .chip__field { width: 72px; min-height: 44px; border: 1px solid var(--ink); border-radius: var(--r-pill); padding: 0 var(--s-3); text-align: center; background: var(--paper); font-size: 16px; font-weight: 600; }
 .chip__field:focus { outline: none; box-shadow: 0 0 0 1px var(--ink); }
+/* The search pill itself carries the focus ring; its field draws none of its own. */
+.chip--search .chip__field--wide:focus { box-shadow: none; }
 .chips--one-line { flex-wrap: nowrap; }
 /* Grouped lists: white with hairlines, one card radius */
 .group { list-style: none; margin: var(--s-2) 0 0; padding: 0; border: 1px solid var(--rule-strong); border-radius: var(--r-card); overflow: hidden; }
@@ -622,26 +625,27 @@ img { max-width: 100%; }
 .pill--good .pill__icon { filter: var(--icon-filter-on-ink); }
 
 /* Adapt card: what changes, why, the tradeoffs, one action */
-.adapt { border: 1px solid var(--ink); border-top: 4px solid var(--accent); border-radius: var(--r-card); padding: var(--s-4); display: grid; gap: var(--s-3); }
+.adapt { background: var(--accent); color: var(--on-accent); border: 1px solid var(--accent-rule); border-radius: var(--r-card); padding: var(--s-4); display: grid; gap: var(--s-3); }
+/* On the accent, secondary text stays ink (muted grey drops below 4.5:1) and hairlines are ink at low opacity. */
 .adapt .h2 { margin: 0; }
 .adapt__why { margin: -4px 0 0; font-size: 15px; line-height: 1.4; }
 .adapt__label, .adapt__glabel { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .adapt__glabel { margin: var(--s-2) 0 2px; }
-.adapt__changes { border-top: 1px solid var(--rule); padding-top: var(--s-3); }
+.adapt__changes { border-top: 1px solid var(--accent-rule); padding-top: var(--s-3); }
 .adapt__changes .adapt__group:first-of-type .adapt__glabel { margin-top: 0; }
 .adapt__lines { list-style: none; margin: 0; padding: 0; display: grid; }
 .adapt__line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-3); min-height: 48px; padding: 4px 0; }
-.adapt__line + .adapt__line { border-top: 1px solid var(--rule); }
+.adapt__line + .adapt__line { border-top: 1px solid var(--accent-rule); }
 .adapt__text { font-size: 15px; font-weight: 500; line-height: 1.3; }
 .adapt__qty { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
 .adapt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-.adapt__actions .btn--accent, .adapt__actions .btn--secondary { flex: 1 1 200px; }
+.adapt__actions .btn--primary, .adapt__actions .btn--secondary { flex: 1 1 200px; }
 .adapt__actions .btn--link { padding-left: 0; }
 .adapt__hint { margin: -4px 0 0; font-size: 13px; }
-.adapt--done { border-top-width: 1px; border-color: var(--rule-strong); border-left: 4px solid var(--accent); }
 .adapt__title { display: flex; align-items: center; gap: 8px; }
-.adapt__check { width: 22px; height: 22px; padding: 3px; border-radius: var(--r-pill); background: var(--ink); filter: none; }
-.adapt__check { background: var(--accent); }
+.adapt__check { width: 22px; height: 22px; padding: 3px; border-radius: var(--r-pill); background: var(--paper); filter: none; }
+.adapt .fact { border-color: var(--on-accent); }
+.adapt .btn--secondary { background: transparent; border-color: var(--on-accent); }
 .facts-row { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
 .fact { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 12px; border-radius: var(--r-pill); border: 1px solid var(--rule-strong); font-size: 14px; font-weight: 600; }
 .fact__icon { width: 15px; height: 15px; }
@@ -649,5 +653,6 @@ img { max-width: 100%; }
 .fact--good .fact__icon { filter: var(--icon-filter-on-ink); }
 .fact--flag { border-style: dashed; border-color: var(--ink); }
 .fact--warn { border-width: 2px; border-style: solid; }
-.btn--accent { background: var(--accent); color: var(--on-accent); border: 1px solid var(--on-accent); font-weight: 600; }
-.btn--accent:hover { opacity: 0.88; }
+
+/* Ink on the accent card: secondary text stays ink (muted grey drops below 4.5:1 on #E7AD00). */
+.adapt .note, .adapt .adapt__label, .adapt .adapt__glabel, .adapt .adapt__qty { color: var(--on-accent); }

@@ -7,7 +7,7 @@ import {
 import { saveVersion, saveFavorite, findFavorite, splitRecords, againFrom } from "./batches.js";
 import { qty, NUTRIENT_LABEL, esc, date } from "./format.js";
 import { load, save, storageMode } from "./store.js";
-import { photo, dishPhoto, DISH_PHOTOS, PHOTO_CREDIT, ingredientAvatar } from "./images.js";
+import { photo, dishPhoto, DISH_PHOTOS, PHOTO_CREDIT, ingredientAvatar, INGREDIENT_CREDITS } from "./images.js";
 
 // ------------------------------------------------------------ checkpoints (desktop journey selector)
 // Each checkpoint is a starting point for the same app. Hash links from earlier
@@ -62,6 +62,13 @@ const SAMPLE_BATCH = {
   versionKey: null, plannedPortions: 4, containers: 4, cooked: true, cookedAt: "2026-11-24T12:30:00.000Z", madeFrom: null,
 };
 
+// Saved example for the Reopen a favorite checkpoint, so there's something to reopen.
+// Read-only and never stored: it disappears once anything real is saved.
+const SAMPLE_SAVED = {
+  id: "sample-saved", sample: true, recipeId: "chana-masala", portions: 4, applied: ["cm-tofu"], versionKey: null,
+  savedAt: "2026-11-30T18:00:00.000Z", updatedAt: "2026-11-30T18:00:00.000Z",
+};
+
 // ------------------------------------------------------------ state
 
 let state = (() => {
@@ -114,7 +121,9 @@ const rs = (e) => ({ portions: e.portions, applied: e.applied ?? [], versionKey:
 const focusNutrient = () => (state.focus === "none" ? null : state.focus);
 const allHistory = () => [SAMPLE_BATCH, ...state.batches].sort((a, b) => (b.cookedAt ?? b.savedAt).localeCompare(a.cookedAt ?? a.savedAt));
 const findHistory = (id) => allHistory().find((b) => b.id === id) ?? null;
-const findSaved = (id) => state.saved.find((f) => f.id === id) ?? null;
+const findSaved = (id) => state.saved.find((f) => f.id === id) ?? (id === SAMPLE_SAVED.id ? SAMPLE_SAVED : null);
+/** Saved list. The Reopen a favorite checkpoint starts with one read-only example while nothing is saved. */
+const savedList = () => (state.saved.length || state.current !== "again" ? state.saved : [SAMPLE_SAVED]);
 const uid = (p) => `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const lowerFirst = (t) => String(t ?? "").replace(/^./, (c) => c.toLowerCase());
@@ -1028,7 +1037,7 @@ function cardImage(recipeId, title) {
 }
 
 function screenSaved() {
-  const list = [...state.saved].sort((a, b) => (b.updatedAt ?? b.savedAt).localeCompare(a.updatedAt ?? a.savedAt));
+  const list = [...savedList()].sort((a, b) => (b.updatedAt ?? b.savedAt).localeCompare(a.updatedAt ?? a.savedAt));
   return `<div class="screen screen--root">
     <h1 class="h1" tabindex="-1">Saved</h1>
     ${list.length ? `<p class="meta">Originals and variations you've kept, at the size you saved them.</p>
@@ -1040,7 +1049,7 @@ function screenSaved() {
           ${cardImage(f.recipeId, title)}
           <span class="card__name">${esc(title)}</span>
           <span class="card__change">${esc(versionOf(f))}</span>
-          <span class="card__meta">${plural(f.portions, "serving")}</span>
+          <span class="card__meta">${plural(f.portions, "serving")}${f.sample ? " · Example" : ""}</span>
           ${r ? cardFlag(r, st) : ""}
         </button></li>`;
       }).join("")}</ul>`
@@ -1067,7 +1076,7 @@ function screenSavedItem(t) {
     <dl class="facts">
       <div><dt>Version</dt><dd>${esc(versionOf(f))}</dd></div>
       <div><dt>Servings</dt><dd>${f.portions}</dd></div>
-      <div><dt>Saved</dt><dd>${esc(date(f.savedAt))}</dd></div>
+      <div><dt>Saved</dt><dd>${f.sample ? "Example, not saved on this device" : esc(date(f.savedAt))}</dd></div>
       ${from ? `<div><dt>Copied from</dt><dd>${plural(from.portions, "serving")} version</dd></div>` : ""}
     </dl>
     <div class="actions">${btn("Open this version", "openSaved", { kind: "primary" })}</div>
@@ -1208,7 +1217,11 @@ function screenCredits() {
     <h1 class="h1" tabindex="-1">Photo credits</h1>
     <p class="body">${esc(PHOTO_CREDIT)}</p>
     <p class="note">A photo shows the original dish, not a variation.</p>
+    <h2 class="h2 section">Dishes</h2>
     <ul class="rows">${used.map((p) => `<li class="row"><span class="row__text"><span class="row__title">${esc(p.alt)}</span><span class="row__meta">Pexels · photographer not yet recorded</span></span></li>`).join("")}</ul>
+    <h2 class="h2 section">Ingredients</h2>
+    <p class="note">Photos from Unsplash, used under the Unsplash licence.</p>
+    <ul class="rows">${INGREDIENT_CREDITS.map((c) => `<li class="row"><span class="row__text"><span class="row__title">${esc(upperFirst(ITEMS[c.item]?.short ?? ITEMS[c.item]?.name ?? c.item))}</span><span class="row__meta">${esc(c.by)} · <a href="${esc(c.url)}" target="_blank" rel="noopener">Unsplash</a></span></span></li>`).join("")}</ul>
   </div>`;
 }
 

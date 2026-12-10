@@ -64,3 +64,14 @@ Display wording in the demo that differs from the source files, and why. The sou
 
 - **Source:** rule labels are mostly bare nouns ("Extra-firm tofu", "Canned tomatoes") or instructions ("Add firm tofu").
 - **Demo:** version names say what kind of change was made, built from the data: "Tofu added" (adds), "Tofu instead of paneer" (replaces), "Canned tomatoes instead of fresh" (another form of the same ingredient, `FORM_WORD`), "Cashews left out" (omits), "More paneer" (one amount changed). Rules that change several amounts keep their source label ("More dal, less rice"); authored bundles keep their bundle label. Replaces "With extra-firm tofu", which user testing read as a tofu-based dish.
+
+## Shorter combination names (Dec 2026)
+
+- **Source:** some authored bundle labels are long, e.g. "Plant-based, nut-free, with coconut, more tofu".
+- **Demo:** `BUNDLE_SHORT` in `src/catalogue.js` drops only filler words. Every element someone cooks or avoids by stays: plant-based, nut-free, coconut (present or not), cashews, dairy, extra tofu, fresh tomatoes.
+  - "No fresh tomatoes, more protein without dairy" → "No fresh tomatoes, more protein, no dairy"
+  - "More protein and fiber without dairy" → "More protein and fiber, no dairy"
+  - "Plant-based, nut-free, with coconut" → "Plant-based, nut-free, coconut"
+  - "Plant-based, nut-free, with coconut, more tofu" → "Plant-based, nut-free, coconut, more tofu"
+  - "Plant-based, keeping the cashews" → "Plant-based, with cashews"
+  - Kept as written: "Plant-based, nut-free, no coconut" and "…, no coconut, more tofu" (nothing can go without losing meaning), and every label of 32 characters or fewer.

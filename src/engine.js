@@ -9,7 +9,7 @@
 
 import {
   ITEMS, AMBIGUOUS, ALLERGEN_LABEL, SWAP_LIBRARY, DEVELOPMENT_HOLDS, DEMO_EDITORIAL,
-  STEP_TEXT, PROSE_AMOUNTS, NO_SWAP_SHORT, RELATED_DISH, PUBLISHED, FORM_WORD,
+  STEP_TEXT, PROSE_AMOUNTS, NO_SWAP_SHORT, RELATED_DISH, PUBLISHED, FORM_WORD, BUNDLE_SHORT,
   getRecipe, getSwap, getBundle, swapsFor, bundlesFor,
 } from "./catalogue.js";
 import { qty as fmtQty } from "./format.js";
@@ -202,7 +202,7 @@ export function versionLabel(recipe, state) {
   const applied = (state.applied ?? []).map(getSwap).filter(Boolean);
   if (!applied.length) return "Original";
   const bundle = bundlesFor(recipe.id).find((b) => b.swaps.length === applied.length && b.swaps.every((id) => state.applied.includes(id)));
-  if (bundle) return bundle.label;
+  if (bundle) return BUNDLE_SHORT[bundle.id] ?? bundle.label;
   return describeChanges(recipe, state.applied);
 }
 
@@ -715,7 +715,7 @@ export function proposedName(c) {
 }
 
 function ariaFor(c) {
-  if (c.option.kind === "bundle") return `Preview the combination: ${lower(c.bundle.label)}`;
+  if (c.option.kind === "bundle") return `Preview the combination: ${lower(BUNDLE_SHORT[c.bundle.id] ?? c.bundle.label)}`;
   if (c.option.kind === "version") return `Preview ${lower(versionLabel(c.before.recipe, c.target))}`;
   if (c.option.kind === "remove") return `Preview removing ${lower(swapName(getSwap(c.option.id)))}`;
   const s = getSwap(c.option.id);
@@ -746,7 +746,7 @@ export function rowFor(recipe, current, option, focus = null) {
   const gain = { protein: gainOf(c, "protein"), fiber: gainOf(c, "fiber") };
   const old = replacedBy(c);
   let title = sum.short;
-  if (option.kind === "bundle") title = c.bundle.label;
+  if (option.kind === "bundle") title = BUNDLE_SHORT[c.bundle.id] ?? c.bundle.label;
   else if (option.kind === "version") title = versionLabel(recipe, c.target);
   else if (option.kind === "swap" && old.length) {
     const s = getSwap(option.id);

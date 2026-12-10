@@ -70,7 +70,7 @@ test("authored bundle: canned tomatoes + tofu is supported, keeps rule order and
   assert.equal(c.check.status, "supported");
   assert.deepEqual(c.target.applied, ["cm-tofu", "cm-spinach"]);
   assert.match(c.bundle.notes, /spinach before the tofu/);
-  assert.equal(versionLabel(cm, c.target), "More protein and fiber without dairy");
+  assert.equal(versionLabel(cm, c.target), "More protein and fiber, no dairy", "short display name; the source label is unchanged");
 });
 
 test("unsupported combination is blocked with the authored reason; untested is labelled", () => {

@@ -158,3 +158,17 @@ export const RELATED_DISH = {
  * "Canned tomatoes instead of fresh", not "instead of tomatoes". Keyed by item ID.
  */
 export const FORM_WORD = { "fresh-tomatoes": "fresh", chickpeas: "canned" };
+
+/**
+ * Shorter display names for long authored combinations. Each keeps every element a
+ * cook or someone avoiding an ingredient needs: what the dish becomes (plant-based),
+ * the allergens it removes or keeps (nut-free, dairy, cashews), coconut either way,
+ * and extra tofu. Only filler words go. Source labels are unchanged; keyed by bundle ID.
+ */
+export const BUNDLE_SHORT = {
+  "cm-b-canned-tofu": "No fresh tomatoes, more protein, no dairy",
+  "cm-b-tofu-spinach": "More protein and fiber, no dairy",
+  "pbm-b-vegan-nutfree": "Plant-based, nut-free, coconut",
+  "pbm-b-vegan-nutfree-protein": "Plant-based, nut-free, coconut, more tofu",
+  "pbm-b-vegan-cashew": "Plant-based, with cashews",
+};

@@ -1,9 +1,11 @@
-// Photos used in the app, and the job each one does. Every photo is a found
-// Pexels image (see assets/images/manifest.json); credits are still pending.
+// Photos used in the app, and the job each one does. Dish photos are found Pexels
+// images (see assets/images/manifest.json; their credits are still pending).
+// Ingredient photos are Unsplash images, credited below and on the Photo credits screen.
 // A photo appears only where it helps someone recognise a dish or understand
 // a step. Recipes without a matching photo show none: no placeholders.
 
 const WEB = "./assets/images/web/";
+const ING = "./assets/images/ingredients/";
 
 /** Dish photos, keyed by recipe ID. Only dishes the photo actually shows. */
 export const DISH_PHOTOS = {
@@ -25,7 +27,7 @@ export const STORY_PHOTOS = {
   batches: { file: "spices-06", ext: "jpg", alt: "" }, // decorative in the empty state: the text carries the meaning
 };
 
-export const PHOTO_CREDIT = "Photos from Pexels, used under the Pexels licence. Photographer credits are still to be recorded.";
+export const PHOTO_CREDIT = "Dish photos are from Pexels, used under the Pexels licence; their photographer credits are still to be recorded. Ingredient photos are from Unsplash, credited below.";
 
 /**
  * <img> markup with 480/960 sources. `sizes` defaults to the phone's width.
@@ -33,8 +35,9 @@ export const PHOTO_CREDIT = "Photos from Pexels, used under the Pexels licence. 
  */
 export function photo(p, { cls = "", sizes = "(max-width: 420px) 100vw, 392px", eager = false } = {}) {
   if (!p) return "";
-  const src = (w) => `${WEB}${p.file}-${w}.${p.ext}`;
-  return `<img class="${cls}" src="${src(480)}" srcset="${src(480)} 480w, ${src(960)} 960w" sizes="${sizes}" alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
+  const [lo, hi] = p.w ?? [480, 960]; // dish photos 480/960, ingredient photos 160/320
+  const src = (w) => `${p.dir ?? WEB}${p.file}-${w}.${p.ext}`;
+  return `<img class="${cls}" src="${src(lo)}" srcset="${src(lo)} ${lo}w, ${src(hi)} ${hi}w" sizes="${sizes}" alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
 }
 
 export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
@@ -45,10 +48,36 @@ export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
 // initial. Only local files belong in this map. The Base44 prototype's remote image
 // URLs (sources/rozana/ingredientImages.js) are never loaded.
 
-/** Local ingredient photos, keyed by item ID from sources/misematch/items.js. None recorded yet. */
-export const INGREDIENT_PHOTOS = {
-  // "tofu": { file: "tofu-01", ext: "jpg" },
-};
+/** Ingredient photos from Unsplash: [item ID from sources/misematch/items.js, photographer, Unsplash photo slug]. */
+const ING_CREDITS = [
+  ["tofu", "Kamala Bright", "a-pile-of-tofu-cubes-sitting-on-top-of-a-cutting-board-SGSJOJcEIL8"],
+  ["paneer", "Rajesh Kavasseri", "white-and-black-square-shape-on-brown-wooden-table-fPQCj3f3kRc"],
+  ["canned-tomatoes", "stephan de MARANTHI", "tomato-sauce-being-stirred-with-a-wooden-spoon-GDn4iLAJijo"],
+  ["dried-chickpeas", "engin akyurt", "a-close-up-of-a-bunch-of-brown-and-black-speckles-DPB7dwhnV5I"],
+  ["ground-ginger", "David Gabrielyan", "brown-powder-on-white-surface-rzrfWXiEWVc"],
+  ["spinach-frozen", "chiara conti", "green-leaves-4TY1uOJ5LG4"],
+  ["spinach-fresh", "Shutter Sphere Collective", "fresh-green-spinach-leaves-6AAptb2kBak"],
+  ["kale", "Deborah Rainford", "green-leaves-in-macro-lens-3uJcymbLnYA"],
+  ["fresh-tomatoes", "engin akyurt", "red-tomatoes-on-brown-wooden-table-eb26eV-ys_k"],
+  ["frozen-peas", "Artie Kostenko", "green-round-fruits-in-close-up-photography-Sgnhru4-z78"],
+  ["brown-basmati", "Utsman Media", "a-close-up-of-a-pile-of-brown-rice-tyVcPQfncrg"],
+  ["eggs", "Erol Ahmed", "brown-chicken-eggs-in-carton-leOh1CzRZVQ"],
+  ["moong-dal", "Jaspreet Kalsi", "a-close-up-of-a-pile-of-yellow-corn-fG-hTySl7kI"],
+  ["red-lentils", "Łukasz Rawa", "brown-and-black-dried-leaves-HoEYJxkVJk8"],
+  ["neutral-oil", "jonathan ocampo", "oil-dispenser-bottle-iCgfwfqgdzo"],
+  ["coconut-milk", "Tijana Drndarski", "white-round-cake-with-white-cream-on-brown-wooden-round-tray-BNZrKnocA3c"],
+  ["oat-milk", "Eiliv Aceron", "person-pours-milk-into-glass-_8bnn1GqX70"],
+  ["soy-milk", "Mae Mu", "white-powder-in-bowl-3d4VRbKaYBE"],
+  ["sunflower-seeds", "Łukasz Rawa", "brown-and-black-dried-leaves-NDro8tjU4e0"],
+  ["cashews", "Kischmisch", "a-pile-of-cashews-sitting-on-top-of-a-table-Su__nb7MsEo"],
+  ["lamb-bone-in", "Usman Yousaf", "raw-meat-on-blue-ceramic-bowl-eOktYr3tAMo"],
+];
+
+/** Local ingredient photos, keyed by item ID. */
+export const INGREDIENT_PHOTOS = Object.fromEntries(ING_CREDITS.map(([id]) => [id, { file: id, ext: "jpg", dir: ING, w: [160, 320], alt: "" }]));
+
+/** Credits for the ingredient photos, for the Photo credits screen. */
+export const INGREDIENT_CREDITS = ING_CREDITS.map(([id, by, slug]) => ({ item: id, by, url: `https://unsplash.com/photos/${slug}` }));
 
 /**
  * 44px circle for an ingredient: a local photo if one exists, else its initial.
@@ -58,7 +87,7 @@ export const INGREDIENT_PHOTOS = {
  */
 export function ingredientAvatar(itemId, name) {
   const p = itemId ? INGREDIENT_PHOTOS[itemId] : null;
-  if (p) return `<span class="avatar" aria-hidden="true">${photo({ ...p, alt: "" }, { sizes: "44px" })}</span>`;
+  if (p) return `<span class="avatar" aria-hidden="true">${photo(p, { sizes: "64px" })}</span>`;
   const initial = String(name ?? "").trim().charAt(0).toUpperCase() || "·";
   return `<span class="avatar avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
 }

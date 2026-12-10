@@ -532,3 +532,16 @@ test("a change that brings in an ingredient already listed shows it once, amount
   const orig = d(pbm, { portions: 4, applied: [], versionKey: null });
   assert.equal(orig.lines.length, pbm.raw.ingredients.length, "the original is untouched");
 });
+
+test("compare can describe the original against a whole applied version", () => {
+  const r = getRecipe("paneer-butter-masala");
+  const base = { portions: 4, applied: [], versionKey: null };
+  const applied = [...BUNDLES.find((b) => b.id === "pbm-b-vegan-nutfree-protein").swaps];
+  const c = compare(r, base, { kind: "state", applied, versionKey: null });
+  assert.deepEqual(c.target.applied, applied);
+  assert.equal(c.newSwaps.length, applied.length);
+  // The same rows the combination itself shows: tofu at 600 g in place of 400 g paneer.
+  const paneer = c.rows.find((x) => x.slot === "paneer");
+  assert.equal(paneer.after.entries[0].itemId, "tofu");
+  assert.equal(paneer.after.entries[0].qty, 600);
+});

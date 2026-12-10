@@ -13,6 +13,11 @@
   --focus: #111111;
   --icon-filter: none;          /* icons are black SVGs; dark mode inverts them */
   --icon-filter-on-ink: invert(1);
+  /* One accent, used selectively: the Adapt card's edge and its Apply action. Ink text on
+     it (about 10:1). Everything it marks is also said in words and shape, so the layout
+     still reads in monochrome. */
+  --accent: #E7AD00;
+  --on-accent: #111111;
   --radius: 14px;       /* the phone frame only */
 
   /* Design system. Colour: ink on paper. Selected = filled ink (ink background, paper
@@ -478,7 +483,7 @@ img { max-width: 100%; }
 .onboard__copy { margin: var(--s-2) 0 0; color: var(--muted); font-size: 16px; line-height: 1.45; }
 .onboard__group { display: grid; gap: var(--s-2); }
 .onboard__group .h2 { margin: 0; }
-.onboard__groups { display: grid; gap: var(--s-6); }
+.onboard__groups { display: grid; gap: var(--s-7); } /* separate questions get more room than a label and its options */
 .onboard__cta { flex: none; display: grid; }
 .onboard__cta .btn { width: 100%; }
 .demo { margin: 0; }
@@ -517,8 +522,6 @@ img { max-width: 100%; }
 .thumb--sm { --thumb: 56px; }
 
 /* Home */
-.basis { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 0; }
-.basis__item { font-size: 13px; color: var(--muted); border: 1px solid var(--rule); border-radius: var(--r-pill); padding: 2px 10px; }
 .rec--lead .media { margin-bottom: 2px; }
 
 /* Adapt: the changes in this version, each with its own Remove or Undo */
@@ -579,11 +582,17 @@ img { max-width: 100%; }
 .p-sec .h2 { margin-bottom: 2px; }
 .p-sec .note { margin: 0 0 var(--s-2); }
 .p-foot { margin-top: var(--gap-decision); }
-/* Add an ingredient: a pill field and a round + button, on the chip grid's 8px rhythm */
-.term-add { display: flex; gap: var(--s-2); margin-top: var(--s-3); }
-.btn--add { width: 48px; height: 48px; min-height: 48px; padding: 0; flex: none; display: grid; place-items: center; border-radius: var(--r-pill); }
-.btn--add .icon { width: 20px; height: 20px; filter: var(--icon-filter-on-ink); }
-.chip .avatar { margin-left: -10px; border-color: var(--rule); }
+/* Ingredient chips carry a photo circle; Other ingredient opens a search field in place */
+.chip--ing { padding-left: 14px; gap: 8px; }
+.chip--ing .avatar { margin-left: -8px; }
+.chip__icon { width: 16px; height: 16px; }
+.chip--other { gap: 6px; border-style: dashed; }
+.chip--search { gap: 6px; padding: 0 4px 0 14px; border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); cursor: text; flex: 1 1 220px; justify-content: flex-start; }
+.chip--search .chip__field--wide { flex: 1; min-width: 0; width: auto; border: 0; box-shadow: none; padding: 0; text-align: left; font-weight: 400; min-height: 42px; }
+.chip--search .chip__field--wide::-webkit-calendar-picker-indicator { display: none !important; }
+.chip__close { width: 36px; height: 36px; border-radius: var(--r-pill); border: 0; background: none; display: grid; place-items: center; cursor: pointer; flex: none; }
+.chip__close .icon { width: 16px; height: 16px; }
+.chip .avatar { border-color: var(--rule); }
 .chip[aria-pressed="true"] .avatar { border-color: var(--paper); }
 /* Default servings: chips; Other turns into a small number field in place */
 .chip__field { width: 72px; min-height: 44px; border: 1px solid var(--ink); border-radius: var(--r-pill); padding: 0 var(--s-3); text-align: center; background: var(--paper); font-size: 16px; font-weight: 600; }
@@ -603,3 +612,42 @@ img { max-width: 100%; }
   .rail__step:not(:last-child)::after { display: none; }
   .rail__sub { margin-bottom: 12px; }
 }
+
+/* Home: the preferences shaping Picked for you, as icon + label, wrapping on small phones */
+.prefs { list-style: none; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); margin: var(--s-2) 0 0; padding: 0; }
+.prefs__item { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; }
+.prefs__icon { width: 18px; height: 18px; }
+.prefs__note { font-size: 14px; color: var(--muted); margin: var(--s-2) 0 0; }
+.pill__icon { width: 14px; height: 14px; }
+.pill--good .pill__icon { filter: var(--icon-filter-on-ink); }
+
+/* Adapt card: what changes, why, the tradeoffs, one action */
+.adapt { border: 1px solid var(--ink); border-top: 4px solid var(--accent); border-radius: var(--r-card); padding: var(--s-4); display: grid; gap: var(--s-3); }
+.adapt .h2 { margin: 0; }
+.adapt__why { margin: -4px 0 0; font-size: 15px; line-height: 1.4; }
+.adapt__label, .adapt__glabel { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.adapt__glabel { margin: var(--s-2) 0 2px; }
+.adapt__changes { border-top: 1px solid var(--rule); padding-top: var(--s-3); }
+.adapt__changes .adapt__group:first-of-type .adapt__glabel { margin-top: 0; }
+.adapt__lines { list-style: none; margin: 0; padding: 0; display: grid; }
+.adapt__line { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: var(--s-3); min-height: 48px; padding: 4px 0; }
+.adapt__line + .adapt__line { border-top: 1px solid var(--rule); }
+.adapt__text { font-size: 15px; font-weight: 500; line-height: 1.3; }
+.adapt__qty { font-size: 13px; color: var(--muted); text-align: right; white-space: nowrap; }
+.adapt__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.adapt__actions .btn--accent, .adapt__actions .btn--secondary { flex: 1 1 200px; }
+.adapt__actions .btn--link { padding-left: 0; }
+.adapt__hint { margin: -4px 0 0; font-size: 13px; }
+.adapt--done { border-top-width: 1px; border-color: var(--rule-strong); border-left: 4px solid var(--accent); }
+.adapt__title { display: flex; align-items: center; gap: 8px; }
+.adapt__check { width: 22px; height: 22px; padding: 3px; border-radius: var(--r-pill); background: var(--ink); filter: none; }
+.adapt__check { background: var(--accent); }
+.facts-row { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; }
+.fact { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 3px 12px; border-radius: var(--r-pill); border: 1px solid var(--rule-strong); font-size: 14px; font-weight: 600; }
+.fact__icon { width: 15px; height: 15px; }
+.fact--good { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.fact--good .fact__icon { filter: var(--icon-filter-on-ink); }
+.fact--flag { border-style: dashed; border-color: var(--ink); }
+.fact--warn { border-width: 2px; border-style: solid; }
+.btn--accent { background: var(--accent); color: var(--on-accent); border: 1px solid var(--on-accent); font-weight: 600; }
+.btn--accent:hover { opacity: 0.88; }

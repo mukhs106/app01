@@ -399,6 +399,8 @@ export function targetFor(recipe, current, option) {
   if (option.kind === "bundle") return { ...current, applied: [...getBundle(option.id).swaps] };
   if (option.kind === "version") return { ...current, versionKey: option.id === "original" ? null : option.id };
   if (option.kind === "remove") return { ...current, applied: current.applied.filter((id) => id !== option.id) };
+  // A whole version, for describing one state against another (the original against what's applied).
+  if (option.kind === "state") return { ...current, applied: [...(option.applied ?? [])], versionKey: option.versionKey ?? null };
   throw new Error(`Unknown option kind ${option.kind}`);
 }
 

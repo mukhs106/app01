@@ -497,3 +497,17 @@ test("several goals: a change counts only when it meets one by enough, and recom
   assert.ok(r.personalised && r.items.length);
   for (const it of r.items) if (it.option && !it.adapted) assert.ok(it.met.length, `${it.recipe.id} suggests a change that meets a goal`);
 });
+
+test("a change that brings in an ingredient already listed shows it once, amounts added", async () => {
+  const { derive: d, getRecipe: g, nutrition: _n } = await import("../src/engine.js");
+  const pbm = g("paneer-butter-masala");
+  const v = d(pbm, { portions: 4, applied: ["pbm-oil"], versionKey: null });
+  const oil = v.lines.filter((l) => l.entries.some((e) => e.itemId === "neutral-oil"));
+  assert.equal(oil.length, 1, "one oil line");
+  assert.equal(oil[0].entries[0].qty, 3, "2 tbsp from the butter swap + 1 tbsp already listed");
+  assert.ok(oil[0].changedBy.includes("pbm-oil"), "marked as changed");
+  const s2 = v.steps.find((s) => s.id === "s2");
+  assert.ok(!/neutral oil with the neutral oil/.test(s2.text) && !/oil with \d/.test(s2.cookText), s2.text);
+  const orig = d(pbm, { portions: 4, applied: [], versionKey: null });
+  assert.equal(orig.lines.length, pbm.raw.ingredients.length, "the original is untouched");
+});

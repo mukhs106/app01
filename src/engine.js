@@ -85,7 +85,7 @@ export function derive(recipe, state) {
 function deriveCatalogue(recipe, state, factor) {
   const r = recipe.raw;
   const applied = (state.applied ?? []).map(getSwap).filter((s) => s && s.recipe === recipe.id);
-  const lines = r.ingredients.map((ing) => ({
+  let lines = r.ingredients.map((ing) => ({
     slot: ing.slot, group: ing.group, scaling: ing.scaling ?? "linear", optional: !!ing.optional,
     entries: [{ itemId: ing.item, qty: ing.qty, unit: ing.unit, prep: ing.prep, state: ing.state }],
     changedBy: [], addedBy: null, omitted: false,
@@ -112,6 +112,21 @@ function deriveCatalogue(recipe, state, factor) {
     l.entries = l.entries.map((e) => ({ ...e, qty: e.qty * adj.factor }));
     l.changedBy.push(s.id);
   }
+  // A change can bring in an ingredient the recipe already lists (butter → neutral oil when
+  // there's oil already). List it once, with the amounts added together, so the ingredient
+  // list and the method don't name it twice. Only lines a change produced are merged.
+  for (const l of lines) {
+    if (l.omitted || l.entries.length !== 1 || !l.changedBy.length) continue;
+    const e = l.entries[0];
+    const twin = lines.find((o) => o !== l && !o.mergedInto && !o.omitted && o.group === l.group && o.entries.length === 1
+      && o.entries[0].itemId === e.itemId && o.entries[0].unit === e.unit);
+    if (!twin) continue;
+    twin.entries = [{ ...twin.entries[0], qty: twin.entries[0].qty + e.qty }];
+    twin.changedBy = [...new Set([...twin.changedBy, ...l.changedBy])];
+    l.mergedInto = twin;
+    bySlot.set(l.slot, twin);
+  }
+  lines = lines.filter((l) => !l.mergedInto);
   // Linear scaling for every line (see contract above). The source's "pan" and
   // "taste" hints are kept as cooking notes, not as different arithmetic.
   for (const l of lines) l.entries = l.entries.map((e) => ({ ...e, qty: e.qty * factor, label: itemLabel(e.itemId) }));
@@ -138,13 +153,16 @@ function deriveCatalogue(recipe, state, factor) {
   return { recipe, portions: state.portions, factor, lines, steps, applied: applied.map((s) => s.id), versionKey: null, minutes, label: versionLabel(recipe, state) };
 }
 
+/** "the neutral oil with the neutral oil" → "the neutral oil", after two slots became one ingredient. */
+const once = (t) => t.replace(/\b((?:[\w½¼¾.\/-]+ ){0,3}[\w-]+) (?:with|and) (?:the )?\1\b/g, "$1");
+
 function render(text, bySlot) {
-  return text.replace(/\{([\w-]+)\}/g, (_, key) => {
+  return once(text.replace(/\{([\w-]+)\}/g, (_, key) => {
     const l = bySlot.get(key);
     if (!l) return key;
     if (l.omitted || !l.entries.length) return "(left out)";
     return l.entries.map((e) => shortLabel(e.itemId)).join(" and ");
-  });
+  }));
 }
 
 /**
@@ -155,14 +173,14 @@ function render(text, bySlot) {
  * amounts in the step ("about 250 ml water") are left exactly as written.
  */
 function renderAmounts(text, bySlot) {
-  return text.replace(/(\bthe )?\{([\w-]+)\}/gi, (whole, the, key) => {
+  return once(text.replace(/(\bthe )?\{([\w-]+)\}/gi, (whole, the, key) => {
     const l = bySlot.get(key);
     if (!l) return `${the ?? ""}${ITEMS[key] ? shortLabel(key) : key}`;
     if (l.omitted || !l.entries.length) return `${the ?? ""}(left out)`;
     const parts = l.entries.map((e) => amountPhrase(e));
     const counted = l.entries.every((e) => isCount(e.unit));
     return `${counted ? the ?? "" : ""}${parts.join(" and ")}`;
-  });
+  }));
 }
 const isCount = (unit) => unit === "" || unit === "piece" || unit == null;
 function amountPhrase(e) {

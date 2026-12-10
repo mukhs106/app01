@@ -476,3 +476,24 @@ test("flagAlternative: the fewest-change supported version without what's flagge
   assert.deepEqual(flaggedIn(alt.compare.after, ["dairy"]), []);
   assert.equal(flagAlternative(getRecipe("punjabi-kadhi"), S(4), ["dairy"]), null, "none exists for kadhi");
 });
+
+test("ingredients someone types are matched by whole word, alongside allergen families", async () => {
+  const { flaggedIn: f, derive: d, getRecipe: g } = await import("../src/engine.js");
+  const cm = g("chana-masala");
+  const base = d(cm, { portions: 4, applied: [], versionKey: null });
+  const hits = f(base, ["term:onion"]);
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].key, "term:onion");
+  assert.deepEqual(f(base, ["term:oni"]), [], "part of a word never matches");
+});
+
+test("several goals: a change counts only when it meets one by enough, and recommend reports them", async () => {
+  const { compare: c, goalsMet, recommend: rec, getRecipe: g } = await import("../src/engine.js");
+  const cm = g("chana-masala");
+  const tofu = c(cm, { portions: 4, applied: [], versionKey: null }, { kind: "swap", id: "cm-tofu" });
+  assert.ok(goalsMet(tofu, ["protein"]).some((m) => m.goal.id === "protein"));
+  assert.ok(!goalsMet(tofu, ["quicker"]).length, "tofu takes longer, so it isn't quicker");
+  const r = rec({ focus: ["protein", "lighter"], count: 10 });
+  assert.ok(r.personalised && r.items.length);
+  for (const it of r.items) if (it.option && !it.adapted) assert.ok(it.met.length, `${it.recipe.id} suggests a change that meets a goal`);
+});

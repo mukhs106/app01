@@ -9,14 +9,22 @@ const ING = "./assets/images/ingredients/";
 
 /** Dish photos, keyed by recipe ID. Only dishes the photo actually shows. */
 export const DISH_PHOTOS = {
-  "chana-masala": { file: "channa-masala-01", ext: "jpg", alt: "Chana masala with rice and coriander" },
-  "chana-palak": { file: "palak-channa-01", ext: "jpg", alt: "Chana palak in a steel bowl, with roti" },
-  "paneer-butter-masala": { file: "butter-paneer-01", ext: "jpg", alt: "Paneer butter masala in a white bowl" },
-  "punjabi-kadhi": { file: "punjabi-kadhi-01", ext: "jpg", alt: "Kadhi in a stone bowl with a ladle" },
-  "pav-bhaji": { file: "pav-bhaji-01", ext: "jpg", alt: "Pav bhaji with buttered rolls, onion and lemon" },
-  "aloo-paratha": { file: "paratha-01", ext: "jpg", alt: "Stacked parathas beside a glass of chai" },
-  "goat-curry": { file: "mutton-curry-rice-01", ext: "jpg", alt: "Mutton curry beside a bowl of rice" },
-  "masala-chai": { file: "chai-01", ext: "jpg", alt: "Masala chai in clay cups, with fresh ginger" },
+  // `pos` is the object-position that keeps the food in the middle of any crop.
+  "chana-masala": { file: "channa-masala-01", ext: "jpg", pos: "58% 50%", alt: "Chana masala with rice and coriander" },
+  "chana-palak": { file: "chana-palak-02", ext: "jpg", pos: "45% 62%", alt: "Spinach and chickpeas in a cast-iron pan, with rice and flatbread" },
+  "paneer-butter-masala": { file: "butter-paneer-01", ext: "jpg", pos: "57% 38%", alt: "Paneer butter masala in a white bowl" },
+  "punjabi-kadhi": { file: "punjabi-kadhi-02", ext: "jpg", pos: "64% 42%", alt: "Kadhi in a black bowl, with rice and cucumber" },
+  "pav-bhaji": { file: "pav-bhaji-01", ext: "jpg", pos: "42% 62%", alt: "Pav bhaji with buttered rolls, onion and lemon" },
+  "aloo-paratha": { file: "aloo-paratha-02", ext: "jpg", pos: "50% 38%", alt: "Stacked aloo parathas on a white plate" },
+  "goat-curry": { file: "mutton-curry-rice-01", ext: "jpg", pos: "50% 45%", alt: "Mutton curry beside a bowl of rice" },
+  "masala-chai": { file: "chai-01", ext: "jpg", pos: "50% 45%", alt: "Masala chai in clay cups, with fresh ginger" },
+};
+
+/** Dish photos from Unsplash, credited on the Photo credits screen only. */
+export const DISH_CREDITS = {
+  "chana-palak": { by: "Jannis Brandt", url: "https://unsplash.com/photos/green-vegetables-and-cooked-rice-in-black-frying-pan-kFOjJHCcuKo" },
+  "aloo-paratha": { by: "Rimsha Noor", url: "https://unsplash.com/photos/a-plate-of-flat-bread-on-a-wooden-table-uOcFC1NH5h0" },
+  "punjabi-kadhi": { by: "fuseviews", url: "https://unsplash.com/photos/a-plate-of-food-with-rice-cucumbers-and-sauce-5ecB_FyJrk0" },
 };
 
 /** Onboarding and empty states: photos that explain a step, not a dish. */
@@ -27,7 +35,7 @@ export const STORY_PHOTOS = {
   batches: { file: "spices-06", ext: "jpg", alt: "" }, // decorative in the empty state: the text carries the meaning
 };
 
-export const PHOTO_CREDIT = "Dish photos are from Pexels, used under the Pexels licence; their photographer credits are still to be recorded. Ingredient photos are from Unsplash, credited below.";
+export const PHOTO_CREDIT = "Dish photos are from Pexels and Unsplash. Ingredient photos are from Unsplash.";
 
 /**
  * <img> markup with 480/960 sources. `sizes` defaults to the phone's width.
@@ -37,7 +45,7 @@ export function photo(p, { cls = "", sizes = "(max-width: 420px) 100vw, 392px", 
   if (!p) return "";
   const [lo, hi] = p.w ?? [480, 960]; // dish photos 480/960, ingredient photos 160/320
   const src = (w) => `${p.dir ?? WEB}${p.file}-${w}.${p.ext}`;
-  return `<img class="${cls}" src="${src(lo)}" srcset="${src(lo)} ${lo}w, ${src(hi)} ${hi}w" sizes="${sizes}" alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
+  return `<img class="${cls}" src="${src(lo)}" srcset="${src(lo)} ${lo}w, ${src(hi)} ${hi}w" sizes="${sizes}" ${p.pos ? `style="object-position:${p.pos}"` : ""} alt="${p.alt.replace(/"/g, "&quot;")}" ${eager ? "" : 'loading="lazy"'} decoding="async">`;
 }
 
 export const dishPhoto = (recipeId) => DISH_PHOTOS[recipeId] ?? null;
@@ -85,9 +93,10 @@ export const INGREDIENT_CREDITS = ING_CREDITS.map(([id, by, slug]) => ({ item: i
  * @param {string|null} itemId
  * @param {string} name readable name, used for the initial
  */
-export function ingredientAvatar(itemId, name) {
+export function ingredientAvatar(itemId, name, { size = "" } = {}) {
   const p = itemId ? INGREDIENT_PHOTOS[itemId] : null;
-  if (p) return `<span class="avatar" aria-hidden="true">${photo(p, { sizes: "64px" })}</span>`;
+  const cls = `avatar${size ? ` avatar--${size}` : ""}`;
+  if (p) return `<span class="${cls}" aria-hidden="true">${photo(p, { sizes: "64px" })}</span>`;
   const initial = String(name ?? "").trim().charAt(0).toUpperCase() || "·";
-  return `<span class="avatar avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
+  return `<span class="${cls} avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
 }

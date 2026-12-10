@@ -422,13 +422,22 @@ const AUTHORED_TAG = { nuts: "tree-nut", "tree-nuts": "tree-nut", peanuts: "pean
 export function flaggedIn(derived, flags) {
   if (!flags?.length) return [];
   const hits = new Map();
+  // "term:onion" entries are ingredients someone typed. They match an ingredient's name,
+  // short name or alias exactly or as a whole word, never as part of a word.
+  const words = flags.filter((f) => String(f).startsWith("term:")).map((f) => normalizeName(f.slice(5))).filter(Boolean);
+  const termHits = new Map();
   for (const l of derived.lines) for (const e of l.entries) {
     const item = derived.recipe.model === "catalogue" ? ITEMS[e.itemId] : null;
     const tags = item ? item.contains ?? [] : (e.allergens ?? []).map((t) => AUTHORED_TAG[t] ?? t);
     const name = item ? item.short ?? item.name.toLowerCase() : String(e.label ?? "").toLowerCase();
     for (const t of tags) if (flags.includes(t)) add(hits, t, name);
+    if (words.length) {
+      const names = [e.itemId, item?.name, item?.short, ...(item?.aliases ?? []), e.label].filter(Boolean).map(normalizeName);
+      for (const w of words) if (names.some((n) => n === w || n.split(/[ ,()-]+/).includes(w) || ` ${n} `.includes(` ${w} `))) add(termHits, w, name);
+    }
   }
-  return ALLERGEN_FAMILIES.filter((f) => hits.has(f.key)).map((f) => ({ ...f, via: [...hits.get(f.key)] }));
+  const families = ALLERGEN_FAMILIES.filter((f) => hits.has(f.key)).map((f) => ({ ...f, via: [...hits.get(f.key)] }));
+  return [...families, ...words.filter((w) => termHits.has(w)).map((w) => ({ key: `term:${w}`, label: w, via: [...termHits.get(w)] }))];
 }
 
 /** What a change introduces or removes, so it can be shown in the preview and on the applied recipe. */
@@ -667,6 +676,44 @@ export function generalRules(recipe, state) {
 
 export const FOCUS_NUTRIENTS = ["protein", "fiber"];
 
+/**
+ * Goals someone can pick in Profile, any number of them. Each reads one figure the
+ * comparison already has, in the direction that helps, and counts only from a change big
+ * enough to matter: about the size of the estimate's own ±15% range.
+ */
+export const GOALS = [
+  { id: "protein", label: "More protein", key: "protein", dir: 1, min: 2, unit: "g" },
+  { id: "fiber", label: "More fiber", key: "fiber", dir: 1, min: 2, unit: "g" },
+  { id: "lighter", label: "Fewer calories", key: "kcal", dir: -1, min: 60, unit: "kcal" },
+  { id: "less-fat", label: "Less fat", key: "fat", dir: -1, min: 3, unit: "g" },
+  { id: "quicker", label: "Quicker to cook", key: "minutes", dir: -1, min: 10, unit: "min" },
+];
+/** Goals from ids (or one id), in GOALS order. */
+export const toGoals = (focus) => { const ids = [focus ?? []].flat(); return GOALS.filter((g) => ids.includes(g.id)); };
+/** One goal's figure for a derived version: per serving for nutrients, total minutes for time. */
+export function goalValue(derived, portions, g) {
+  if (g.key === "minutes") return derived.minutes ?? null;
+  return perShare(potNutrition(derived), portions)[g.key]?.mid ?? null;
+}
+/** How much a comparison helps one goal (positive helps), or null when unknown. */
+export function goalImprovement(c, g) {
+  if (g.key === "minutes") return c.after.minutes == null || c.before.minutes == null ? null : g.dir * (c.after.minutes - c.before.minutes);
+  const d = gainOf(c, g.key);
+  return d == null ? null : g.dir * d;
+}
+/** Goals a comparison meets, with the amount: [{ goal, amount }]. */
+export function goalsMet(c, focus) {
+  return toGoals(focus).map((goal) => ({ goal, amount: goalImprovement(c, goal) })).filter((m) => m.amount != null && m.amount >= m.goal.min);
+}
+/** "+8 g protein", "120 fewer kcal", "6 g less fat", "15 min quicker". */
+export function goalText({ goal, amount }) {
+  const n = goal.unit === "kcal" ? Math.round(amount / 10) * 10 : Math.round(amount);
+  if (goal.id === "lighter") return `${n} fewer kcal`;
+  if (goal.id === "quicker") return `${n} min quicker`;
+  if (goal.dir < 0) return `${n} g less ${goal.key}`;
+  return `+${n} g ${goal.key}`;
+}
+
 /** A rule as a change someone makes: "Add extra-firm tofu" for add-only rules, else its source label. */
 export function swapName(s) {
   if (!s) return "";
@@ -758,7 +805,8 @@ export function rowFor(recipe, current, option, focus = null) {
   // Lead with the focus nutrient, then the nutrient the rule was written for, then the larger change.
   const own = option.kind === "swap" ? getSwap(option.id).reasons : option.kind === "bundle" ? c.bundle.swaps.flatMap((id) => getSwap(id).reasons) : [];
   const shown = (k) => gain[k] != null && Math.abs(gain[k]) >= 0.5;
-  const n = (focus && shown(focus) && gain[focus] > 0 ? focus : null)
+  const lead = toGoals(focus).find((g) => FOCUS_NUTRIENTS.includes(g.key) && shown(g.key) && gain[g.key] > 0)?.key ?? null;
+  const n = lead
     ?? FOCUS_NUTRIENTS.find((k) => own.includes(k) && shown(k))
     ?? FOCUS_NUTRIENTS.filter(shown).sort((a, b) => Math.abs(gain[b]) - Math.abs(gain[a]))[0];
   const effects = c.newSwaps.map((s) => s.effects ?? {});
@@ -809,9 +857,13 @@ export function swapRows(recipe, current, focus = null) {
  * range). Everything else stays listed, in its authored order, under the matches.
  */
 export function rankForFocus(rows, focus) {
-  if (!focus) return { matches: [], others: rows };
-  const matches = rows.filter((r) => r.status !== "blocked" && r.gain[focus] != null && r.gain[focus] >= 2)
-    .sort((a, b) => b.gain[focus] - a.gain[focus]);
+  const goals = toGoals(focus);
+  if (!goals.length) return { matches: [], others: rows };
+  const met = new Map(rows.map((r) => [r, r.status === "blocked" ? [] : goalsMet(r.compare, focus)]));
+  const first = (r) => met.get(r).find((m) => m.goal === goals[0])?.amount ?? 0;
+  const matches = rows.filter((r) => met.get(r).length)
+    .sort((a, b) => met.get(b).length - met.get(a).length || first(b) - first(a) || met.get(b)[0].amount / met.get(b)[0].goal.min - met.get(a)[0].amount / met.get(a)[0].goal.min);
+  for (const r of matches) r.met = met.get(r);
   return { matches, others: rows.filter((r) => !matches.includes(r)) };
 }
 
@@ -822,7 +874,7 @@ export function rankForFocus(rows, focus) {
  */
 export function opportunity(recipe, current, focus = null) {
   if (current.applied.length || current.versionKey) return null;
-  if (!focus) {
+  if (!toGoals(focus).length) {
     const lead = leadSuggestion(recipe, current);
     return lead ? rowFor(recipe, current, lead.option, null) : null;
   }
@@ -903,7 +955,8 @@ const listOf = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(",
  * @returns {{ personalised: boolean, items: object[], excluded: object[], unranked: object[] }}
  */
 export function recommend({ list = PUBLISHED, focus = null, flags = [], portionsFor = (r) => r.servings, count = RECOMMEND_COUNT } = {}) {
-  const personalised = !!focus || flags.length > 0;
+  const goals = toGoals(focus);
+  const personalised = goals.length > 0 || flags.length > 0;
   const items = []; const excluded = []; const unranked = [];
   for (const recipe of list) {
     if (recipe.course === "drink" || recipe.model !== "catalogue") continue;
@@ -921,17 +974,25 @@ export function recommend({ list = PUBLISHED, focus = null, flags = [], portions
     const originalSafe = safe[0] === asWritten;
     const changes = (v) => (v.target.applied ?? []).length;
 
-    let pick; let value = null; let gain = null;
-    if (focus) {
-      const val = (v) => per(v.derived)[focus]?.mid ?? null;
+    let pick; let value = null; let gain = null; let met = [];
+    if (goals.length) {
+      // Rank dishes by the first goal. Choose a change only when it meets at least one goal
+      // and sets none of the others back by as much.
+      const g0 = goals[0];
+      const val = (v, g = g0) => goalValue(v.derived, portions, g);
       const known = safe.filter((v) => val(v) != null);
+      const metOf = (v) => (v === asWritten || !originalSafe ? [] : goals.map((goal) => ({ goal, amount: val(v, goal) == null || val(asWritten, goal) == null ? null : goal.dir * (val(v, goal) - val(asWritten, goal)) })));
+      const helps = (v) => metOf(v).filter((m) => m.amount != null && m.amount >= m.goal.min);
+      const hurts = (v) => metOf(v).some((m) => m.amount != null && m.amount <= -m.goal.min);
       const baseVal = originalSafe ? val(asWritten) : null;
-      if (baseVal != null) {
-        const better = known.filter((v) => v.option && val(v) - baseVal >= MIN_FOCUS_GAIN)
-          .sort((a, b) => val(b) - val(a) || changes(a) - changes(b))[0];
-        pick = better ?? asWritten;
+      if (originalSafe) {
+        const first = (v) => helps(v).find((m) => m.goal === g0)?.amount ?? 0;
+        const better = known.filter((v) => v.option && helps(v).length && !hurts(v))
+          .sort((a, b) => helps(b).length - helps(a).length || first(b) - first(a) || changes(a) - changes(b))[0];
+        pick = better ?? (baseVal != null ? asWritten : null);
+        met = better ? helps(better) : [];
       } else {
-        pick = known.filter((v) => v.option).sort((a, b) => val(b) - val(a) || changes(a) - changes(b))[0] ?? null;
+        pick = known.filter((v) => v.option).sort((a, b) => g0.dir * (val(b) - val(a)) || changes(a) - changes(b))[0] ?? null;
       }
       if (!pick) { unranked.push({ recipe }); continue; }
       value = val(pick);
@@ -945,12 +1006,19 @@ export function recommend({ list = PUBLISHED, focus = null, flags = [], portions
     const adapted = !originalSafe;
     const version = pick.option ? proposedName(pick.row.compare) : null;
     const reasons = [];
-    if (focus) {
+    const flagLabel = (k) => (String(k).startsWith("term:") ? k.slice(5) : ALLERGEN_FAMILIES.find((f) => f.key === k)?.label ?? k);
+    if (goals.length) {
+      const g0 = goals[0];
       const what = pick.option && !adapted ? ` with ${lowerFirst(describeChanges(recipe, pick.target.applied))}` : "";
-      reasons.push(`Estimated ${Math.round(value)} g ${focus} a serving${what}${gain != null ? ` (${Math.round(gain)} g more than as written)` : ""}`);
+      const fig = g0.unit === "kcal" ? `${Math.round(value / 10) * 10} kcal a serving` : g0.unit === "min" ? `${Math.round(value)} min in total` : `${Math.round(value)} g ${g0.key} a serving`;
+      const first = met.find((m) => m.goal === g0);
+      const more = gain != null && first ? (g0.key === "protein" || g0.key === "fiber" ? ` (${Math.round(gain)} g more than as written)` : ` (${goalText(first)} than as written)`) : "";
+      reasons.push(`${g0.key === "minutes" ? "About" : "Estimated"} ${fig}${what}${more}`);
+      const rest = met.filter((m) => m.goal !== g0).map(goalText);
+      if (rest.length) reasons.push(`Also ${listOf(rest)}`);
       if (adapted) reasons.push(`No ${listOf(originalHits.map((h) => h.label))} listed, unlike the original`);
     } else if (flags.length) {
-      const labels = listOf(flags.map((k) => ALLERGEN_FAMILIES.find((f) => f.key === k)?.label ?? k));
+      const labels = listOf(flags.map(flagLabel));
       reasons.push(adapted
         ? `No ${listOf(originalHits.map((h) => h.label))} listed. The original uses ${listOf(originalHits.flatMap((h) => h.via))}`
         : flags.length > 2 ? "Lists none of what you avoid, as written" : `No ${labels} listed as written`);
@@ -959,14 +1027,14 @@ export function recommend({ list = PUBLISHED, focus = null, flags = [], portions
       reasons.push(recipe.subtitle);
     }
     items.push({
-      // optional: a change chosen only for the focus. It's suggested, never applied for you.
+      // optional: a change chosen only for the goals. It's suggested, never applied for you.
       recipe, portions, option: pick.option, target: pick.target, version, adapted, optional: !!pick.option && !adapted,
-      flagged: originalHits,
+      flagged: originalHits, met,
       minutes: pick.derived.minutes ?? recipe.minutes ?? null, value, gain,
       reason: reasons.join(". "),
     });
   }
-  if (focus) items.sort((a, b) => b.value - a.value);
+  if (goals.length) items.sort((a, b) => goals[0].dir * (b.value - a.value));
   return { personalised, items: items.slice(0, count), excluded, unranked };
 }
 

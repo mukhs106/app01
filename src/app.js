@@ -336,7 +336,7 @@ const actions = {
     const prev = e.undo?.at(-1);
     if (!prev) return;
     const recipe = getRecipe(e.recipeId);
-    if (checkTarget(recipe, { portions: e.portions, ...prev }).status === "blocked") { e.note = "Can't undo at this number of servings. Change the servings first."; nav = null; return; }
+    if (checkTarget(recipe, { portions: e.portions, ...prev }).status === "blocked") { e.note = "Can't undo at this number of servings. Edit the servings first."; nav = null; return; }
     e.undo = e.undo.slice(0, -1);
     e.applied = [...prev.applied]; e.versionKey = prev.versionKey ?? null;
     e.note = null;
@@ -1574,7 +1574,7 @@ function screenAbout(t) {
 const ONBOARDING = [
   { id: "welcome", title: "Your favourite Indian dishes, your way", copy: "Home-style recipes scaled to your table, with changes that fit how you eat.", cta: "Get started" },
   { id: "change", title: "See what a change does before you cook", copy: "" },
-  { id: "prefs", title: "Anything to plan around?", copy: "Both optional. Change them any time in Profile." },
+  { id: "prefs", title: "Anything to plan around?", copy: "Both optional. Edit them any time in Profile." },
   { id: "name", title: "What should we call you?", copy: "Optional. It's shown on Home and stays on this device.", cta: "Show my recommendations" },
 ];
 

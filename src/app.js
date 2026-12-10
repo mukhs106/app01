@@ -52,7 +52,7 @@ function root(tab) {
 const THEMES = [{ id: "system", label: "System" }, { id: "light", label: "Light" }, { id: "dark", label: "Dark" }];
 const FAMILY_KEYS = ALLERGEN_FAMILIES.map((f) => f.key);
 const GOAL_IDS = GOALS.map((g) => g.id);
-const SERVING_CHOICES = [null, 1, 2, 4, 6];
+const SERVING_CHOICES = [null, 2, 4]; // plus Other, which takes any number
 const cleanName = (v) => String(v ?? "").replace(/[<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, 24);
 const cleanTerm = (v) => String(v ?? "").toLowerCase().replace(/[^a-z\u00e0-\u024f' -]/g, "").replace(/\s+/g, " ").trim().slice(0, 30);
 
@@ -111,6 +111,8 @@ let activator = null;
 let nameEditing = false;
 let termDraft = "";
 let termError = null;
+let servingsEditing = false; // the Other chip is a number field
+let servingsError = null;
 
 function seedDraft(id) { return normalize(JOURNEYS.find((j) => j.id === id).seed()); }
 function normalize(d) {
@@ -139,6 +141,8 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const lowerFirst = (t) => String(t ?? "").replace(/^./, (c) => c.toLowerCase());
 const listText = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const upperFirst = (t) => String(t ?? "").replace(/^./, (c) => c.toUpperCase());
+/** First letter for an image frame's placeholder, used when its photo is missing or fails to load. */
+const ini = (t) => esc(String(t ?? "").replace(/<[^>]+>/g, "").trim().charAt(0).toUpperCase());
 
 function persist() {
   const where = save(state);
@@ -210,7 +214,21 @@ const actions = {
   setServings(n) {
     state.defaultServings = Number.isInteger(n) && n >= 1 && n <= MAX_PORTIONS ? n : null;
     logEvent("default_servings_set", { servings: state.defaultServings });
+    servingsEditing = false; servingsError = null;
     nav = null; focusAfter = `[data-action="setServings"][data-args='${args([n])}']`;
+  },
+  servingsOther() { servingsEditing = true; servingsError = null; nav = null; focusAfter = "#servings-other"; },
+  /** Enter in the Other field: keep a valid number, or close the field when it's empty. */
+  servingsOtherDone() {
+    const el = document.getElementById("servings-other");
+    const raw = el ? el.value : "";
+    nav = null;
+    if (String(raw).trim() === "") { servingsEditing = false; servingsError = null; focusAfter = '[data-action="servingsOther"]'; return; }
+    const p = parseCount(raw, { noun: "servings" });
+    if (!p.ok) { servingsError = p.error; focusAfter = "#servings-other"; return; }
+    state.defaultServings = p.value; servingsEditing = false; servingsError = null;
+    logEvent("default_servings_set", { servings: p.value });
+    focusAfter = '[data-action="servingsOther"]';
   },
   setTheme(id) { state.theme = THEMES.some((t) => t.id === id) ? id : "system"; nav = null; focusAfter = `[data-action="setTheme"][data-args='${args([id])}']`; },
   editName() { nameEditing = true; nav = null; focusAfter = "#profile-name"; },
@@ -557,7 +575,9 @@ function flagCallout(derived) {
   if (!avoid().length) return "";
   const hits = flaggedIn(derived, avoid());
   if (!hits.length) return `<p class="note" id="flag-note">Nothing you avoid is listed. Check labels on packaged ingredients.</p>`;
-  return `<p class="callout callout--allergen" id="flag-note"><span class="strong">Lists ${esc(flagNames(hits))}, which you avoid</span> (${esc(listText(hits.flatMap((h) => h.via)))}). Check labels.</p>`;
+  // "(tofu)" says which ingredient carries a family; a typed ingredient names itself, so it isn't repeated.
+  const via = [...new Set(hits.flatMap((h) => h.via))].filter((v) => !hits.some((h) => h.label.toLowerCase() === v));
+  return `<p class="callout callout--allergen" id="flag-note"><span class="strong">Lists ${esc(flagNames(hits))}, which you avoid</span>${via.length ? ` (${esc(listText(via))})` : ""}. Check labels.</p>`;
 }
 
 /** The ingredient a change is about, for its circle: the item it adds, swaps in or leaves out. */
@@ -606,7 +626,7 @@ function recipeRow(r) {
   const p = dishPhoto(r.id);
   return `<li><button type="button" class="row${p ? " row--thumb" : ""}" data-action="open" data-args="${args([r.id])}">
     <span class="row__text"><span class="row__title">${esc(r.title)}</span><span class="row__sub">${esc(r.subtitle)}</span>${metaLine(r.minutes, openPortions(r))}${cardFlag(r, original(r))}</span>
-    ${p ? `<span class="thumb">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
+    ${p ? `<span class="thumb" data-initial="${ini(r.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
   </button></li>`;
 }
 
@@ -635,13 +655,13 @@ function recItem(it, i, lead) {
   const big = lead && p;
   const personal = rec_personalised();
   return `<li><button type="button" class="rec${big ? " rec--lead" : p ? " rec--thumb" : ""}" data-action="openRec" data-args="${args([i])}">
-    ${big ? `<span class="media media--wide">${photo({ ...p, alt: "" }, { eager: true })}</span>` : ""}
+    ${big ? `<span class="media media--wide" data-initial="${ini(it.recipe.title)}">${photo({ ...p, alt: "" }, { eager: true })}</span>` : ""}
     <span class="rec__text">
       <span class="rec__title">${esc(it.recipe.title)}</span>
       ${personal ? recPills(it) : `<span class="rec__why">${esc(it.recipe.subtitle)}</span>`}
       ${metaLine(it.minutes, it.portions)}
     </span>
-    ${!big && p ? `<span class="thumb">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
+    ${!big && p ? `<span class="thumb" data-initial="${ini(it.recipe.title)}">${photo({ ...p, alt: "" }, { sizes: "80px" })}</span>` : ""}
   </button></li>`;
 }
 
@@ -715,8 +735,7 @@ function screenHome(e) {
   const results = q.trim() ? searchRecipes(q) : null;
   const rec = results ? null : homeRecs();
   return `<div class="screen screen--root">
-    ${state.name ? `<p class="hello">Hi ${esc(state.name)}</p>` : ""}
-    <h1 class="h1" tabindex="-1">What do you feel like cooking?</h1>
+    <h1 class="h1" tabindex="-1">${state.name ? `Hi ${esc(state.name)}, what do you feel like cooking?` : "What do you feel like cooking?"}</h1>
     <div class="search" role="search">
       <div class="search__field">${icon("search")}<input id="search" type="search" autocomplete="off" placeholder="Chana, dal, paneer…" value="${esc(q)}" data-input="search" aria-label="Search dishes" aria-describedby="search-count"></div>
     </div>
@@ -774,7 +793,7 @@ function screenRecipe(e) {
   const exploreBtn = btn("Adapt recipe", "swaps", { kind: "secondary", ic: "swap", id: "explore-swaps" });
   const undoBtn = e.undo?.length ? `<button type="button" class="btn btn--quiet btn--with-icon btn--inline" data-action="undo" data-args="[]">${icon("undo")}<span>Undo</span></button>` : "";
   return `${appbar(e.fromSaved ? "Saved version" : "Recipe")}
-  ${p ? `<figure class="hero"><span class="media media--wide">${photo(p, { eager: true })}</span></figure>` : ""}
+  ${p ? `<figure class="hero"><span class="media media--wide" data-initial="${ini(recipe.title)}">${photo(p, { eager: true })}</span></figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(recipe.title)}</h1>
     <p class="version-line" id="version-line" tabindex="-1">
@@ -925,7 +944,7 @@ function changeVisual(recipe, c) {
   const s = c.option.kind === "bundle" ? getSwap(c.bundle?.swaps?.[0]) : c.option.kind === "swap" || c.option.kind === "remove" ? getSwap(c.option.id) : null;
   const dish = dishPhoto(recipe.id);
   const item = (inner, label, cls = "") => `<span class="cv__item ${cls}">${inner}<span class="cv__label">${esc(label)}</span></span>`;
-  const dishItem = dish ? item(`<span class="cv__dish">${photo({ ...dish, alt: "" }, { sizes: "72px" })}</span>`, recipe.title) : "";
+  const dishItem = dish ? item(`<span class="cv__dish" data-initial="${ini(recipe.title)}">${photo({ ...dish, alt: "" }, { sizes: "72px" })}</span>`, recipe.title) : "";
   const ing = (id, cls = "") => item(ingredientAvatar(id, ITEMS[id]?.name ?? id, { size: "lg" }), upperFirst(ITEMS[id]?.short ?? ITEMS[id]?.name ?? id), cls);
   const slotItem = (slot) => recipe.raw.ingredients?.find((i) => i.slot === slot)?.item ?? null;
   const removing = c.option.kind === "remove";
@@ -946,6 +965,7 @@ function delta(d, unit) {
 
 /** Two bars for one figure: hatched for now, solid for the change, with the values at the end. */
 function pairBars(label, a, b, unit, { aria } = {}) {
+  if (a == null && b == null) return `<div class="mb"><div class="mb__head"><span class="mb__label">${esc(label)}</span><span class="mb__na">Unavailable</span></div></div>`;
   const max = Math.max(a ?? 0, b ?? 0) || 1;
   const w = (v) => (v == null ? 0 : ((v / max) * 100).toFixed(1));
   const fmt = (v) => (v == null ? "—" : unit === "kcal" ? `${Math.round(v / 10) * 10}` : `${Math.round(v)}`);
@@ -1026,7 +1046,7 @@ function screenPreview(t) {
       ${prep.length ? `<ul class="plain">${prep.map((d) => `<li><span class="strong">${esc(d.kind)}:</span> ${esc(d.text)}</li>`).join("")}</ul>` : ""}
     </section>
 
-    ${eat.length ? `<section class="section" aria-labelledby="pv-eat-h"><h2 class="h2" id="pv-eat-h">Will you like it?</h2>
+    ${eat.length ? `<section class="section" aria-labelledby="pv-eat-h"><h2 class="h2 h2--icon" id="pv-eat-h">${icon("info", "icon icon--h2")}Will you like it?</h2>
       <dl class="facts facts--stack">${eat.map((d) => `<div><dt>${esc(d.kind)}${d.who ? ` · ${esc(d.who)}` : ""}</dt><dd>${esc(d.text)}</dd></div>`).join("")}</dl></section>` : ""}
 
     ${stepDiffs.length ? `<details class="disclosure"><summary>Method changes (${stepDiffs.length})</summary><ol class="method">${stepDiffs.map((d) => `<li><span class="diffs__kind">${esc(d.kind)}</span> ${skim(d.text)}${d.was ? `<span class="was">Was: ${esc(d.was)}</span>` : ""}</li>`).join("")}</ol></details>` : ""}
@@ -1131,8 +1151,8 @@ function versionOf(rec) {
 /** Card image: the dish photo in a 4:5 frame, or a monochrome initial when there's none. */
 function cardImage(recipeId, title) {
   const p = dishPhoto(recipeId);
-  return p ? `<span class="card-img">${photo({ ...p, alt: "" }, { sizes: "(max-width: 420px) 45vw, 180px" })}</span>`
-    : `<span class="card-img card-img--empty" aria-hidden="true">${esc(String(title ?? "").charAt(0).toUpperCase())}</span>`;
+  return p ? `<span class="card-img" data-initial="${ini(title)}">${photo({ ...p, alt: "" }, { sizes: "(max-width: 420px) 45vw, 180px" })}</span>`
+    : `<span class="card-img card-img--empty" aria-hidden="true">${ini(title)}</span>`;
 }
 
 function screenSaved() {
@@ -1169,7 +1189,7 @@ function screenSavedItem(t) {
   const minus = `<button type="button" class="btn btn--step" data-action="copyStep" data-args="[-1]" aria-label="One fewer serving">−</button>`;
   const plus = `<button type="button" class="btn btn--step" data-action="copyStep" data-args="[1]" aria-label="One more serving">+</button>`;
   return `${appbar("Saved")}
-  ${p ? `<figure class="hero"><span class="media media--wide">${photo(p, { eager: true })}</span></figure>` : ""}
+  ${p ? `<figure class="hero"><span class="media media--wide" data-initial="${ini(r?.title ?? f.recipeTitle)}">${photo(p, { eager: true })}</span></figure>` : ""}
   <div class="screen">
     <h1 class="h1" tabindex="-1">${esc(r?.title ?? f.recipeTitle)}</h1>
     <dl class="facts">
@@ -1240,17 +1260,33 @@ function screenHistoryItem(t) {
 const chip = (label, action, arg, on, extra = "") => `<button type="button" class="chip" data-action="${action}" data-args="${args([arg])}" aria-pressed="${on}" ${extra}>${esc(label)}</button>`;
 const goalChips = () => GOALS.map((g) => chip(g.label, "toggleGoal", g.id, state.goals.includes(g.id))).join("");
 const flagChips = () => ALLERGEN_FAMILIES.map((f) => chip(upperFirst(f.label), "toggleFlag", f.key, state.flags.includes(f.key))).join("");
-const linkRow = (label, action, meta = "") => `<li><button type="button" class="row row--link" data-action="${action}" data-args="[]"><span class="row__text"><span class="row__title">${esc(label)}</span>${meta ? `<span class="row__meta">${esc(meta)}</span>` : ""}</span>${icon("next", "icon row__go")}</button></li>`;
+const linkRow = (label, action, meta = "") => `<li><button type="button" class="row row--link" data-action="${action}" data-args="[]"><span class="row__title">${esc(label)}</span><span class="row__meta">${esc(meta)}</span>${icon("next", "icon row__go")}</button></li>`;
 function mediaRow(recipeId, title, sub, meta, action, a) {
   const p = dishPhoto(recipeId);
   return `<li><button type="button" class="row row--media" data-action="${action}" data-args="${args(a)}">
-    ${p ? `<span class="thumb thumb--sm">${photo({ ...p, alt: "" }, { sizes: "56px" })}</span>` : `<span class="thumb thumb--sm card-img--empty" aria-hidden="true">${esc(String(title).replace(/<[^>]+>/g, "").charAt(0))}</span>`}
+    ${p ? `<span class="thumb thumb--sm" data-initial="${ini(title)}">${photo({ ...p, alt: "" }, { sizes: "56px" })}</span>` : `<span class="thumb thumb--sm card-img--empty" aria-hidden="true">${ini(title)}</span>`}
     <span class="row__text"><span class="row__title">${title}</span>${sub ? `<span class="row__sub">${esc(sub)}</span>` : ""}${meta ? `<span class="row__meta">${esc(meta)}</span>` : ""}</span>
     ${icon("next", "icon row__go")}
   </button></li>`;
 }
-/** Ingredient names for "Add your own" suggestions. */
+/** Ingredient names for "Add an ingredient" suggestions. Any ingredient can be added, listed or not. */
 const TERM_SUGGESTIONS = [...new Set(Object.values(ITEMS).map((it) => (it.short ?? it.name.split(",")[0]).toLowerCase()))].sort();
+/** The catalogue item a typed ingredient names, for its photo; null when none matches. */
+function termItem(t) {
+  const n = String(t).toLowerCase();
+  return Object.entries(ITEMS).find(([id, it]) => id.replace(/-/g, " ") === n || it.name.toLowerCase() === n || it.short?.toLowerCase() === n)?.[0] ?? null;
+}
+const termChip = (t) => `<button type="button" class="chip" data-action="removeTerm" data-args="${args([t])}" aria-pressed="true" aria-label="Stop flagging ${esc(t)}">${ingredientAvatar(termItem(t), t, { size: "xs" })}${esc(upperFirst(t))}${icon("close", "icon chip__x")}</button>`;
+
+/** Default servings: As written, 2, 4, or Other, which becomes a number field in place. */
+function servingsChips() {
+  const custom = state.defaultServings != null && !SERVING_CHOICES.includes(state.defaultServings);
+  const other = servingsEditing
+    ? `<label class="visually-hidden" for="servings-other">Other number of servings</label><input id="servings-other" class="chip__field" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="#" value="${custom ? state.defaultServings : ""}" data-input="servingsOther" ${servingsError ? 'aria-invalid="true" aria-describedby="servings-error"' : ""}>`
+    : `<button type="button" class="chip" data-action="servingsOther" data-args="[]" aria-pressed="${custom}" ${custom ? `aria-label="Other: ${state.defaultServings} servings. Change"` : ""}>${custom ? `Other: ${state.defaultServings}` : "Other"}</button>`;
+  return `<div class="chips chips--one-line" role="group" aria-labelledby="servings-h">${SERVING_CHOICES.map((n) => chip(n == null ? "As written" : String(n), "setServings", n, !servingsEditing && state.defaultServings === n)).join("")}${other}</div>
+    ${servingsError ? `<p class="error" id="servings-error" role="alert">${esc(servingsError)}</p>` : ""}`;
+}
 
 function screenProfile() {
   const hist = allHistory();
@@ -1269,56 +1305,55 @@ function screenProfile() {
     <section class="p-sec" aria-labelledby="goals-h">
       <h2 class="h2" id="goals-h">Your goals</h2>
       <p class="note">Pick any. Home and Adapt put what helps first.</p>
-      <div class="chips chips--wrap" role="group" aria-labelledby="goals-h">${goalChips()}</div>
+      <div class="chips" role="group" aria-labelledby="goals-h">${goalChips()}</div>
     </section>
 
     <section class="p-sec" aria-labelledby="flags-h">
-      <h2 class="h2" id="flags-h">Ingredients you avoid</h2>
-      <p class="note">Home leaves out dishes that need them, and recipes show a way around them.</p>
-      <div class="chips chips--wrap" role="group" aria-labelledby="flags-h">${flagChips()}${state.flagTerms.map((t) => `<button type="button" class="chip" data-action="removeTerm" data-args="${args([t])}" aria-pressed="true" aria-label="Stop avoiding ${esc(t)}">${esc(upperFirst(t))}${icon("close", "icon chip__x")}</button>`).join("")}</div>
+      <h2 class="h2" id="flags-h">Ingredients to flag</h2>
+      <p class="note">Home leaves out dishes that list them, and recipes show a way around them.</p>
+      <div class="chips" role="group" aria-labelledby="flags-h">${flagChips()}${state.flagTerms.map(termChip).join("")}</div>
       <div class="term-add">
-        <label class="visually-hidden" for="flag-term">Add another ingredient to avoid</label>
-        <input id="flag-term" class="field" type="text" list="term-list" autocomplete="off" maxlength="30" placeholder="Add your own, like onion" value="${esc(termDraft)}" data-input="term" ${termError ? 'aria-invalid="true" aria-describedby="term-error"' : ""}>
+        <label class="visually-hidden" for="flag-term">Ingredient to flag</label>
+        <input id="flag-term" class="field" type="text" list="term-list" autocomplete="off" maxlength="30" placeholder="Add any ingredient, like onion" value="${esc(termDraft)}" data-input="term" ${termError ? 'aria-invalid="true" aria-describedby="term-error"' : ""}>
         <datalist id="term-list">${TERM_SUGGESTIONS.map((n) => `<option value="${esc(n)}"></option>`).join("")}</datalist>
-        ${btn("Add", "addTerm", { kind: "secondary", ic: "plus" })}
+        <button type="button" class="btn btn--primary btn--add" data-action="addTerm" data-args="[]" aria-label="Add ingredient">${icon("plus")}</button>
       </div>
       ${termError ? `<p class="error" id="term-error" role="alert">${esc(termError)}</p>` : ""}
-      <p class="note">Read from ingredient lists only. ${btn("Always check labels", "labels", { kind: "link" })}</p>
     </section>
 
     <section class="p-sec" aria-labelledby="servings-h">
       <h2 class="h2" id="servings-h">Default servings</h2>
-      <div class="seg seg--servings" role="group" aria-labelledby="servings-h">${SERVING_CHOICES.map((n) => `<button type="button" class="seg__btn" data-action="setServings" data-args="${args([n])}" aria-pressed="${state.defaultServings === n}">${n == null ? "As written" : n}</button>`).join("")}</div>
+      <p class="note">For recipes you open from now on.</p>
+      ${servingsChips()}
     </section>
 
     <section class="p-sec" aria-labelledby="history-h">
-      <div class="block__head"><h2 class="h2" id="history-h">Cooking history</h2><span class="block__aside">${plural(hist.length, "cook")}</span></div>
-      <ul class="group">${hist.slice(0, 3).map((b) => mediaRow(b.recipeId, `${esc(getRecipe(b.recipeId)?.title ?? b.recipeTitle)}${b.sample ? ` <span class="tag tag--demo">Demo</span>` : ""}`, versionOf(b), `${date(b.cookedAt ?? b.savedAt)} · ${plural(b.plannedPortions, "serving")}`, "historyItem", [b.id])).join("")}
-        ${hist.length > 3 ? linkRow("See all", "history") : ""}</ul>
+      <h2 class="visually-hidden" id="history-h">Cooking history</h2>
+      <ul class="group">${linkRow("Cooking history", "history", plural(hist.length, "cook"))}</ul>
     </section>
 
     <section class="p-sec" aria-labelledby="theme-h">
       <h2 class="h2" id="theme-h">Appearance</h2>
-      <div class="seg" role="group" aria-labelledby="theme-h">${THEMES.map((t) => `<button type="button" class="seg__btn" data-action="setTheme" data-args="${args([t.id])}" aria-pressed="${state.theme === t.id}">${t.label}</button>`).join("")}</div>
+      <div class="chips" role="group" aria-labelledby="theme-h">${THEMES.map((t) => chip(t.label, "setTheme", t.id, state.theme === t.id)).join("")}</div>
     </section>
 
     <section class="p-sec" aria-labelledby="about-h">
       <h2 class="h2" id="about-h">About</h2>
       <ul class="group">
-        ${linkRow("See onboarding again", "intro")}
-        ${linkRow("How changes and estimates work", "about")}
-        ${linkRow("Always check labels", "labels")}
+        ${linkRow("How estimates work", "about")}
+        ${linkRow("Allergens and labels", "labels")}
         ${linkRow("Photo credits", "credits")}
+        ${linkRow("See intro again", "intro")}
       </ul>
     </section>
-    <p class="note p-foot">Settings never change a recipe you've already adapted or saved.</p>
+    <p class="note p-foot">Settings never change a recipe you've already changed or saved.</p>
   </div>`;
 }
 
 function screenLabels() {
   return `${appbar("About")}
   <div class="screen">
-    <h1 class="h1" tabindex="-1">Always check labels</h1>
+    <h1 class="h1" tabindex="-1">Allergens and labels</h1>
     <p class="body">app 01 marks allergen families only from the ingredient list each recipe was written with. It can't see the products you buy.</p>
     <ul class="plain">
       <li>Packaged ingredients, like stock, spice blends, paneer or tofu, can contain or be made alongside other allergens. Read the label every time.</li>
@@ -1345,7 +1380,7 @@ function screenCredits() {
 function screenAbout(t) {
   return `${appbar("About")}
   <div class="screen">
-    <h1 class="h1" tabindex="-1">About the estimates</h1>
+    <h1 class="h1" tabindex="-1">How estimates work</h1>
     <section class="section"><h2 class="h2">How they're worked out</h2>
       <p class="body">Quantities are scaled from the original recipe, the whole pot is added up from typical values per 100 g of each ingredient, then divided by your servings. Rounding happens only for display.</p>
       <p class="body">They're estimates: not measured and not checked against a nutrition database. Each figure could be about 15% higher or lower. Where an ingredient has no value, the total shows as Unavailable rather than a guess.</p></section>
@@ -1356,15 +1391,15 @@ function screenAbout(t) {
 }
 
 // ------------------------------------------------------------ Onboarding
-// Three short steps on a first visit, and from the Onboarding checkpoint or Profile.
-// It only sets the nutrition focus and flags (both optional, both editable in Profile),
+// Four short steps on a first visit, and from the Onboarding checkpoint or Profile.
+// It only sets goals, flags and a name (all optional, all editable in Profile),
 // starting from what's already set, so saved recipes and history are never touched.
 
 const ONBOARDING = [
   { id: "welcome", title: "Your favourite Indian dishes, your way", copy: "Home-style recipes scaled to your table, with changes that fit how you eat.", cta: "Get started" },
   { id: "change", title: "See what a change does before you cook", copy: "" },
   { id: "prefs", title: "Anything to plan around?", copy: "Both optional. Change them any time in Profile." },
-  { id: "name", title: "What should we call you?", copy: "Just for your Home screen. It stays on this device.", cta: "Show my recommendations" },
+  { id: "name", title: "What should we call you?", copy: "Optional. It's shown on Home and stays on this device.", cta: "Show my recommendations" },
 ];
 
 /** The featured change, from the real data: chana masala with tofu added, not a tofu dish. */
@@ -1377,7 +1412,7 @@ function changeDemo() {
   const dm = (c.after.minutes ?? 0) - (c.before.minutes ?? 0);
   return `<div class="demo">
     <div class="demo__pair" aria-hidden="true">
-      <span class="thumb demo__dish">${photo({ ...dishPhoto(recipe.id), alt: "" }, { sizes: "96px", eager: true })}</span>
+      <span class="thumb demo__dish" data-initial="${ini(recipe.title)}">${photo({ ...dishPhoto(recipe.id), alt: "" }, { sizes: "96px", eager: true })}</span>
       <span class="demo__plus">+</span>
       ${ingredientAvatar(ing.id, ing.name).replace('class="avatar', 'class="avatar demo__ing')}
     </div>
@@ -1394,28 +1429,30 @@ function screenOnboard(t) {
   let media = ""; let body = "";
   if (st.id === "welcome") media = `<figure class="onboard__media">${photo({ file: "thali-no-bg-01", ext: "webp", alt: "A steel thali with curries, roti, rice and raita" }, { eager: true, sizes: "(max-width: 420px) 80vw, 320px" })}</figure>`;
   if (st.id === "change") body = changeDemo();
-  if (st.id === "prefs") body = `
-    <h2 class="h2 onboard__sub" id="ob-focus-h">Your goals</h2>
-    <div class="chips chips--wrap" role="group" aria-labelledby="ob-focus-h">${goalChips()}</div>
-    <h2 class="h2 onboard__sub" id="ob-flags-h">Ingredients you avoid</h2>
-    <div class="chips chips--wrap" role="group" aria-labelledby="ob-flags-h">${flagChips()}</div>
-    <p class="note">You can add your own in Profile. Always check labels.</p>`;
-  if (st.id === "name") body = `<div class="onboard__name">
+  if (st.id === "prefs") body = `<div class="onboard__groups">
+    <div class="onboard__group"><h2 class="h2" id="ob-focus-h">Your goals</h2>
+      <div class="chips" role="group" aria-labelledby="ob-focus-h">${goalChips()}</div></div>
+    <div class="onboard__group"><h2 class="h2" id="ob-flags-h">Ingredients to flag</h2>
+      <div class="chips" role="group" aria-labelledby="ob-flags-h">${flagChips()}</div>
+      <p class="note">Add any other ingredient in Profile. Always check labels.</p></div>
+  </div>`;
+  if (st.id === "name") body = `<div>
     <label class="visually-hidden" for="ob-name">Your name</label>
-    <input id="ob-name" class="field field--big" type="text" maxlength="24" autocomplete="given-name" placeholder="Your name" value="${esc(state.name)}" data-input="name">
-    <p class="note">Optional. Leave it blank if you like.</p></div>`;
+    <input id="ob-name" class="field field--big" type="text" maxlength="24" autocomplete="given-name" placeholder="Your name" value="${esc(state.name)}" data-input="name"></div>`;
   return `<div class="onboard onboard--${st.id}">
     <div class="onboard__top">
       ${i > 0 ? `<button type="button" class="btn btn--icon" data-action="onboardBack" data-args="[]" aria-label="Back">${icon("back")}</button>` : "<span></span>"}
       <div class="onboard__progress" role="progressbar" aria-label="Onboarding" aria-valuemin="1" aria-valuemax="${ONBOARDING.length}" aria-valuenow="${i + 1}" aria-valuetext="Step ${i + 1} of ${ONBOARDING.length}">${ONBOARDING.map((_, k) => `<span class="${k <= i ? "is-on" : ""}"></span>`).join("")}</div>
       ${last ? "<span></span>" : btn("Skip", "onboardDone", { kind: "link", a: ["skipped"] })}
     </div>
-    ${media}
-    <div class="onboard__text">
-      <h1 class="h1" tabindex="-1">${esc(st.title)}</h1>
-      ${st.copy ? `<p class="onboard__copy">${esc(st.copy)}</p>` : ""}
+    <div class="onboard__body"><div class="onboard__block">
+      ${media}
+      <div class="onboard__text">
+        <h1 class="h1" tabindex="-1">${esc(st.title)}</h1>
+        ${st.copy ? `<p class="onboard__copy">${esc(st.copy)}</p>` : ""}
+      </div>
       ${body}
-    </div>
+    </div></div>
     <div class="onboard__cta">${last ? `<button type="button" class="btn btn--primary btn--hero btn--with-icon" data-action="onboardDone" data-args="${args(["done"])}"><span>${esc(st.cta)}</span>${icon("next")}</button>` : btn(st.cta ?? "Next", "onboardNext", { kind: "primary" })}</div>
   </div>`;
 }
@@ -1520,6 +1557,11 @@ document.addEventListener("click", (ev) => {
   const fn = actions[t.dataset.action];
   if (!fn) return;
   activator = { action: t.dataset.action, args: t.dataset.args };
+  if (servingsEditing && !["servingsOther", "setServings"].includes(t.dataset.action)) {
+    const p = parseCount(document.getElementById("servings-other")?.value ?? "", { noun: "servings" });
+    if (p.ok) state.defaultServings = p.value;
+    servingsEditing = false; servingsError = null;
+  }
   if (t.dataset.action !== "restart" && t.dataset.action !== "railToggle") flashRail = null;
   nav = { kind: "push" };
   fn(...JSON.parse(t.dataset.args || "[]"));
@@ -1538,6 +1580,7 @@ document.addEventListener("input", (ev) => {
   // Names and typed ingredients update state without re-rendering, so typing isn't interrupted.
   if (id === "name") { state.name = String(ev.target.value).slice(0, 24); persist(); return; }
   if (id === "term") { termDraft = ev.target.value; termError = null; return; }
+  if (id === "servingsOther") return; // read on Enter, so typing isn't interrupted
   nav = null;
   render();
 });
@@ -1546,31 +1589,25 @@ document.addEventListener("change", (ev) => {
   const kind = ev.target.dataset?.change;
   if (!kind) return;
   if (kind === "ask") { top().ask = ev.target.value; focusAfter = "#ask"; }
-  if (kind === "flag") {
-    const k = ev.target.value;
-    state.flags = ev.target.checked ? FAMILY_KEYS.filter((x) => x === k || state.flags.includes(x)) : state.flags.filter((x) => x !== k);
-    logEvent("flags_set", { flags: state.flags });
-    focusAfter = `input[data-change="flag"][value="${k}"]`;
-  }
-  if (kind === "servings") {
-    const n = Number(ev.target.value);
-    state.defaultServings = Number.isInteger(n) && n >= 1 && n <= MAX_PORTIONS ? n : null;
-    logEvent("default_servings_set", { servings: state.defaultServings });
-    focusAfter = "#default-servings";
-  }
-  if (kind === "theme") {
-    state.theme = THEMES.some((t) => t.id === ev.target.value) ? ev.target.value : "system";
-    focusAfter = `input[name="theme"][value="${state.theme}"]`;
-  }
   nav = null;
   render();
 });
 
 document.addEventListener("keydown", (ev) => {
-  const enter = { again: "again", copy: "copySave", pack: "packSave", term: "addTerm", name: top().screen === "onboard" ? "onboardDone" : "saveName" }[ev.target.dataset?.input];
+  const enter = { again: "again", copy: "copySave", pack: "packSave", term: "addTerm", servingsOther: "servingsOtherDone", name: top().screen === "onboard" ? "onboardDone" : "saveName" }[ev.target.dataset?.input];
+  if (ev.key === "Escape" && ev.target.dataset?.input === "servingsOther") { servingsEditing = false; servingsError = null; nav = null; focusAfter = '[data-action="servingsOther"]'; render(); return; }
   if (ev.key === "Enter" && enter) { ev.preventDefault(); activator = null; nav = null; actions[enter](); render(); }
   if (ev.key === "Escape" && MODAL.has(top().screen)) { activator = null; actions.back(); render(); }
 });
+
+// A photo that fails to load (missing file, offline) becomes its frame's initial-letter
+// placeholder instead of an empty box.
+document.addEventListener("error", (ev) => {
+  const img = ev.target;
+  if (img?.tagName !== "IMG") return;
+  const frame = img.closest("[data-initial]");
+  if (frame) frame.classList.add("is-missing");
+}, true);
 
 window.addEventListener("hashchange", () => {
   const id = hashId(location.hash);

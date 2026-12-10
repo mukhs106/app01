@@ -708,7 +708,6 @@ export const GOALS = [
   { id: "fiber", label: "More fiber", key: "fiber", dir: 1, min: 2, unit: "g" },
   { id: "lighter", label: "Fewer calories", key: "kcal", dir: -1, min: 60, unit: "kcal" },
   { id: "less-fat", label: "Less fat", key: "fat", dir: -1, min: 3, unit: "g" },
-  { id: "fewer-carbs", label: "Fewer carbs", key: "carbs", dir: -1, min: 5, unit: "g" },
   { id: "quicker", label: "Quicker to cook", key: "minutes", dir: -1, min: 10, unit: "min" },
 ];
 /** Goals from ids (or one id), in GOALS order. */
@@ -733,7 +732,6 @@ export function goalText({ goal, amount }) {
   const n = goal.unit === "kcal" ? Math.round(amount / 10) * 10 : Math.round(amount);
   if (goal.id === "lighter") return `${n} fewer kcal`;
   if (goal.id === "quicker") return `${n} min quicker`;
-  if (goal.id === "fewer-carbs") return `${n} g fewer carbs`;
   if (goal.dir < 0) return `${n} g less ${goal.key}`;
   return `+${n} g ${goal.key}`;
 }

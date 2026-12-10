@@ -501,11 +501,11 @@ test("flaggedIn takes typed terms as a third argument, matched by whole word", (
   assert.ok(flaggedIn(pav, [], ["onion"]).some((h) => h.key === "term:onion"), "a typed onion flags pav bhaji");
 });
 
-test("fewer carbs is a goal with its own wording", async () => {
-  const { GOALS: G, goalText: gt } = await import("../src/engine.js");
-  const g = G.find((x) => x.id === "fewer-carbs");
-  assert.ok(g && g.key === "carbs" && g.dir === -1);
-  assert.equal(gt({ goal: g, amount: 6.4 }), "6 g fewer carbs");
+test("every goal has data behind it, so choosing one never empties Home", async () => {
+  const { GOALS: G, recommend: rec } = await import("../src/engine.js");
+  for (const g of G) assert.ok(rec({ focus: [g.id], count: 10 }).items.length, `${g.label} still recommends dishes`);
+  // Carbs have no values in the ingredient data yet, so Fewer carbs (from the redesign branch) isn't offered.
+  assert.ok(!G.some((g) => g.key === "carbs"));
 });
 
 test("several goals: a change counts only when it meets one by enough, and recommend reports them", async () => {

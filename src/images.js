@@ -96,7 +96,7 @@ export const INGREDIENT_CREDITS = ING_CREDITS.map(([id, by, slug]) => ({ item: i
 export function ingredientAvatar(itemId, name, { size = "" } = {}) {
   const p = itemId ? INGREDIENT_PHOTOS[itemId] : null;
   const cls = `avatar${size ? ` avatar--${size}` : ""}`;
-  if (p) return `<span class="${cls}" aria-hidden="true">${photo(p, { sizes: "64px" })}</span>`;
-  const initial = String(name ?? "").trim().charAt(0).toUpperCase() || "·";
-  return `<span class="${cls} avatar--initial" aria-hidden="true">${initial.replace(/[<>&"']/g, "")}</span>`;
+  const initial = (String(name ?? "").trim().charAt(0).toUpperCase() || "·").replace(/[<>&"']/g, "");
+  if (p) return `<span class="${cls}" data-initial="${initial}" aria-hidden="true">${photo(p, { sizes: "64px" })}</span>`;
+  return `<span class="${cls} avatar--initial" aria-hidden="true">${initial}</span>`;
 }

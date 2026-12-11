@@ -279,12 +279,6 @@ const actions = {
     push({ ...recipeEntry(it.recipe.id, over), portions: it.portions });
     logEvent("recommendation_opened", { recipe: it.recipe.id, rank: i + 1, option: it.option, goals: state.goals, flags: avoid(), personalised: rec_personalised() });
   },
-  openMine(i) {
-    const x = cookAgain()[i];
-    if (!x) return;
-    push(recipeEntry(x.recipeId, { portions: x.portions, applied: [...x.applied], versionKey: x.versionKey, ...(x.savedId ? { fromSaved: x.savedId } : {}) }));
-    logEvent("cook_again_opened", { recipe: x.recipeId });
-  },
   swaps() { push({ screen: "swaps", filter: "all", ask: "" }); },
   filter(f) { top().filter = f; nav = null; },
   /** Taking out the only change in a version is just the original: no preview needed. */
@@ -731,37 +725,8 @@ function recommendations(rec) {
   </section>`;
 }
 
-/** Your own cooking and saved versions, newest first; one per dish and version. */
-function cookAgain() {
-  const seen = new Set();
-  const recs = [
-    ...state.batches.filter((b) => b.cooked).map((b) => ({ recipeId: b.recipeId, portions: b.plannedPortions, applied: b.applied ?? [], versionKey: b.versionKey ?? null, at: b.cookedAt ?? b.savedAt, how: "Cooked" })),
-    ...state.saved.map((f) => ({ recipeId: f.recipeId, portions: f.portions, applied: f.applied ?? [], versionKey: f.versionKey ?? null, at: f.updatedAt ?? f.savedAt, how: "Saved", savedId: f.id })),
-  ].sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  return recs.filter((x) => {
-    const k = `${x.recipeId}|${[...x.applied].sort().join(",")}|${x.versionKey}`;
-    if (seen.has(k) || !getRecipe(x.recipeId)) return false;
-    seen.add(k); return true;
-  }).slice(0, 6);
-}
-
+/** Well-known dishes as written. (The Cook again shelf is set aside for now; Saved and history keep everything.) */
 function shelf(rec) {
-  const mine = cookAgain();
-  if (mine.length) {
-    return `<section aria-labelledby="shelf-h" class="section">
-      <h2 class="h2" id="shelf-h">Cook again</h2>
-      <ul class="shelf">${mine.map((x, i) => {
-        const r = getRecipe(x.recipeId);
-        const st = { portions: x.portions, applied: x.applied, versionKey: x.versionKey };
-        return `<li><button type="button" class="tile" data-action="openMine" data-args="${args([i])}">
-          ${cardImage(r.id, r.title)}
-          <span class="tile__name">${esc(r.title)}</span>
-          <span class="tile__meta">${esc(versionLabel(r, st))}</span>
-          <span class="tile__meta">${esc(`${x.how} ${date(x.at)}`)}</span>${cardFlag(r, st)}
-        </button></li>`;
-      }).join("")}</ul>
-    </section>`;
-  }
   const shown = new Set(rec.items.map((it) => it.recipe.id));
   const list = CLASSICS.map(getRecipe).filter((r) => isPublished(r) && dishPhoto(r.id) && !shown.has(r.id) && !recipeFlags(r, original(r)).length);
   if (list.length < 2) return ""; // a shelf of one isn't a choice; Browse all covers it
@@ -984,7 +949,7 @@ function adaptCard(recipe, row, { required = null } = {}) {
     <p class="adapt__why">${esc(why)}</p>
     ${gains.length ? `<div class="adapt__facts"><p class="adapt__label">Per serving</p><ul class="facts-row">${factChips(gains, "fact--good")}</ul></div>` : ""}
     ${costs.length ? `<div class="adapt__facts"><p class="adapt__label">Tradeoffs</p><ul class="facts-row">${factChips(costs, "")}</ul></div>` : ""}
-    <div class="adapt__changes"><p class="adapt__label">${n === 1 ? "The change" : `${n} changes`}</p>${linesList(lines)}</div>
+    <div class="adapt__changes">${n === 1 ? `<p class="adapt__label">The change</p>` : `<p class="adapt__count">${n} changes</p>`}${linesList(lines)}</div>
     <div class="adapt__actions">
       <button type="button" class="btn btn--primary" id="adapt-apply" data-action="adapt" data-args="${args([c.option])}">${n === 1 ? "Apply this change" : "Apply these changes"}</button>
       <button type="button" class="btn btn--link" data-action="preview" data-args="${args([c.option])}">See full preview</button>
@@ -1531,7 +1496,7 @@ function screenLabels() {
   return `${appbar("About")}
   <div class="screen">
     <h1 class="h1" tabindex="-1">Allergens and labels</h1>
-    <p class="body">app 01 marks allergen families only from the ingredient list each recipe was written with. It can't see the products you buy.</p>
+    <p class="body">Apnao marks allergen families only from the ingredient list each recipe was written with. It can't see the products you buy.</p>
     <ul class="plain">
       <li>Packaged ingredients, like stock, spice blends, paneer or tofu, can contain or be made alongside other allergens. Read the label every time.</li>
       <li>A recipe with no flag isn't safe for an allergy. It only means none of its listed ingredients carry that tag.</li>
@@ -1655,7 +1620,7 @@ function tabbar() {
 function rail() {
   return `<button type="button" class="rail__toggle" data-action="railToggle" data-args="[]" aria-expanded="${railOpen}" aria-controls="rail-inner">Demo controls</button>
   <div class="rail__inner${railOpen ? " is-open" : ""}" id="rail-inner">
-    <h2 class="rail__title">Walk through app 01</h2>
+    <h2 class="rail__title">Walk through Apnao</h2>
     <p class="rail__sub">From choosing a dish to cooking it again.</p>
     <ol class="rail__list">${JOURNEYS.map((j, k) => { const at = JOURNEYS.findIndex((x) => x.id === state.current); return `<li class="rail__step${k < at ? " is-done" : ""}${k === at ? " is-on" : ""}"><button type="button" class="rail__item" data-action="journey" data-args="${args([j.id])}" ${j.id === state.current ? 'aria-current="step"' : ""}><span class="rail__dot" aria-hidden="true"></span><span>${esc(j.label)}</span></button></li>`; }).join("")}</ol>
     <button type="button" class="rail__restart" data-action="restart" data-args="[]">Restart this checkpoint</button>
